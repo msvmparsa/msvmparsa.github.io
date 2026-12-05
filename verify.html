@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>प्रमाण-पत्र जाँच | माँ सरस्वती विद्या मंदिर</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1640a8">
+<link rel="icon" href="images/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{--p:#1640a8;--a:#d32a1f;--a2:#f7c21a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Mukta,system-ui,sans-serif;background:#eef2fb;color:#1a1f2b;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 14px 40px}
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 18px;text-decoration:none;color:inherit}
+.top img{width:56px;height:56px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--a2)}
+.top b{display:block;font-family:"Baloo 2",Mukta;font-size:23px;line-height:1.1;color:var(--a)}.top small{color:#4b5568;font-size:14px}
+.card{background:#fff;border-radius:18px;box-shadow:0 18px 40px -26px rgba(16,32,80,.45);width:100%;max-width:460px;overflow:hidden}
+.hd{padding:18px 20px;text-align:center;color:#fff}
+.hd .ic{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto 8px;font-size:36px;line-height:1}
+.hd h1{margin:0;font-family:"Baloo 2",Mukta;font-size:25px;line-height:1.15}.hd p{margin:4px 0 0;opacity:.92}
+.ok .hd{background:linear-gradient(135deg,#1c8a4a,#126b37)}.bad .hd{background:linear-gradient(135deg,#d32f2f,#a51d1d)}.wait .hd,.ask .hd{background:linear-gradient(135deg,#2a5bd7,var(--p))}
+table{width:100%;border-collapse:collapse;font-size:16px}td{padding:10px 20px;border-bottom:1px solid #edf0f6;vertical-align:top}td:first-child{color:#5a6478;width:40%}td b{color:#16224a}
+.body{padding:16px 20px;display:grid;gap:10px}
+input{font:inherit;font-size:20px;letter-spacing:2px;text-transform:uppercase;padding:12px 14px;border:2px solid #cfd8ea;border-radius:12px;width:100%;text-align:center}
+button{font:inherit;font-weight:700;font-size:17px;padding:12px;border:0;border-radius:999px;background:var(--p);color:#fff;cursor:pointer}
+.note{font-size:13px;color:#5a6478;text-align:center;margin:14px 0 0;max-width:460px}
+a{color:var(--p)}
+</style>
+</head>
+<body>
+<a class="top" href="./"><img id="logo" src="images/logo.png" alt=""><span><b id="sn">माँ सरस्वती विद्या मंदिर</b><small id="sp">परसा सरुआ चौक</small></span></a>
+<main class="card wait" id="card"><div class="hd"><div class="ic">⏳</div><h1>जाँच हो रही है…</h1></div></main>
+<p class="note">यह पेज विद्यालय द्वारा जारी प्रमाण-पत्र और TC की असलियत जाँचने के लिए है। प्रमाण-पत्र पर छपा QR कोड स्कैन करें या उसके नीचे लिखा जाँच कोड डालें।<br><a href="./">← विद्यालय की वेबसाइट</a></p>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const MON = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+  const fd = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return m ? (+m[3]) + ' ' + MON[+m[2] - 1] + ' ' + m[1] : (d || ''); };
+  const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  const hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join('');
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const card = $('#card');
+  fetch('data/site.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !d.school) return; const S = d.school, T = d.theme || {};
+    if (S.name) $('#sn').textContent = S.name; if (S.place) $('#sp').textContent = S.place; if (S.logo) $('#logo').src = S.logo;
+    if (T.primary) document.documentElement.style.setProperty('--p', T.primary); if (T.accent) document.documentElement.style.setProperty('--a', T.accent);
+  }).catch(() => {});
+  function ask(msg) {
+    card.className = 'card ask';
+    card.innerHTML = `<div class="hd"><div class="ic">🔍</div><h1>प्रमाण-पत्र जाँचें</h1><p>${esc(msg || 'प्रमाण-पत्र पर छपा जाँच कोड डालें')}</p></div><form class="body" id="f"><input id="code" placeholder="ABCDE-12345" autocomplete="off" maxlength="12"><button>जाँचें</button></form>`;
+    $('#f').onsubmit = e => { e.preventDefault(); const c = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 10) { $('#code').style.borderColor = '#d32f2f'; return; } location.hash = c; };
+  }
+  async function items() {
+    let it = {};
+    try { const r = await fetch('data/verify.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) it = (await r.json()).items || {}; } catch (e) {}
+    try { const o = localStorage.getItem('msvm.demo.site:data/verify.json'); if (o) Object.assign(it, JSON.parse(decodeURIComponent(escape(atob(o)))).items || {}); } catch (e) {}
+    return it;
+  }
+  async function check() {
+    const code = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) return ask();
+    if (code.length !== 10) return ask('यह कोड पूरा नहीं है — 10 अक्षर होने चाहिए');
+    card.className = 'card wait'; card.innerHTML = '<div class="hd"><div class="ic">⏳</div><h1>जाँच हो रही है…</h1></div>';
+    const id = hex(await sha('msvm-id|' + code)).slice(0, 24); const rec = (await items())[id];
+    if (!rec) {
+      card.className = 'card bad';
+      card.innerHTML = `<div class="hd"><div class="ic">✗</div><h1>यह प्रमाण-पत्र नहीं मिला</h1><p>कोड: ${esc(code.slice(0, 5) + '-' + code.slice(5))}</p></div><div class="body"><p style="margin:0">यह कोड विद्यालय के रिकॉर्ड में नहीं है, या प्रमाण-पत्र रद्द कर दिया गया है। सही जानकारी के लिए विद्यालय से संपर्क करें।</p><button type="button" onclick="location.hash=''">दूसरा कोड डालें</button></div>`;
+      return;
+    }
+    try {
+      const key = await crypto.subtle.importKey('raw', await sha('msvm-key|' + code), 'AES-GCM', false, ['decrypt']);
+      const p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.i) }, key, unb64(rec.c))));
+      const rows = p.k === 'tc'
+        ? [['प्रमाण-पत्र', 'स्थानांतरण प्रमाण-पत्र (TC)'], ['TC संख्या', p.no], ['छात्र का नाम', p.n], ['पिता का नाम', p.f], ['अंतिम कक्षा', p.c], ['विद्यालय छोड़ने की तिथि', fd(p.l)], ['जारी करने की तिथि', fd(p.d)]]
+        : [['प्रमाण-पत्र', p.t], ['क्रमांक', p.no], ['छात्र का नाम', p.n], ['पिता का नाम', p.f], ['कक्षा', p.c], ['स्थान', p.r], ['विवरण', p.e], ['प्रतिशत', p.p ? p.p + '%' : ''], ['दिनांक', fd(p.d)]];
+      card.className = 'card ok';
+      card.innerHTML = `<div class="hd"><div class="ic">✓</div><h1>असली प्रमाण-पत्र</h1><p>${esc(p.s || $('#sn').textContent)} द्वारा जारी</p></div><table>${rows.filter(r => r[1]).map(r => `<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table><div class="body"><p style="margin:0;font-size:14px;color:#5a6478">ऊपर की जानकारी काग़ज़ वाले प्रमाण-पत्र से मिलाएँ। कुछ भी अलग हो तो प्रमाण-पत्र में छेड़छाड़ हो सकती है।</p></div>`;
+    } catch (e) { card.className = 'card bad'; card.innerHTML = '<div class="hd"><div class="ic">✗</div><h1>जाँच नहीं हो पाई</h1><p>कोड सही नहीं लगता।</p></div>'; }
+  }
+  addEventListener('hashchange', check); check();
+})();
+</script>
+</body>
+</html>

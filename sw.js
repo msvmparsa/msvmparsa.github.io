@@ -1,6 +1,6 @@
 // वेबसाइट को फ़ोन में ऐप की तरह और कमज़ोर इंटरनेट में भी चलाने के लिए।
 // पेज और data/*.json हमेशा पहले इंटरनेट से लिए जाते हैं, ताकि नई सूचनाएँ तुरंत दिखें।
-const VERSION = 'msvm-v8';
+const VERSION = 'msvm-v11';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/site.js', 'images/logo.png', 'images/hero.jpg', 'images/icons/icon-192.png', 'images/icons/avatar.svg'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,10 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname === 'api.github.com' || /\/videos\//.test(url.pathname)) return;                 // एडमिन का प्रकाशन — कभी कैश नहीं
-  if (url.origin === location.origin && /\/(admin|manage)\.html$|\/js\/(admin|manage|common)\.js$/.test(url.pathname)) return;
+  if (url.origin === location.origin && /\/(admin|manage)\.html$|\/(js|css)\/[^/]+\.(js|css)$/.test(url.pathname)) {   // एडमिन पेज, JS, CSS: हमेशा नया वाला (पुराना ब्राउज़र-कैश नहीं)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || Response.error())));
+    return;
+  }
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   const img = url.origin === location.origin && /\.(jpg|jpeg|png|svg|webp)$/i.test(url.pathname);
   if (fonts || img) {                                             // फ़ोटो और फ़ॉन्ट: पहले फ़ोन से
@@ -24,7 +27,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin === location.origin) {                           // पेज और डेटा: पहले इंटरनेट से
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
