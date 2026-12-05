@@ -62,7 +62,7 @@
   const stop = html => { $('#app').innerHTML = `<section class="login">${html}</section>`; };
   (async () => {
     const u = M.sessGet();
-    if (!u) return stop(`<h2 style="margin:0">पहले लॉग-इन करें</h2><p style="margin:0">छात्र प्रबंधन के लिए एडमिन पैनल में लॉग-इन करें।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`);
+    if (!u) { setTimeout(() => location.replace('admin.html'), 1200); return stop(`<h2 style="margin:0">पहले लॉग-इन करें</h2><p style="margin:0">छात्र प्रबंधन के लिए एडमिन पैनल में लॉग-इन करें।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`); }
     try { const r = await M.loadAdminList(); me = r.list && (r.list.users || []).find(x => x.u === u); if (!me && r.list && r.fresh) { M.sessDel(); return stop(`<h2 style="margin:0">लॉग-इन फिर से करें</h2><p style="margin:0">यह यूज़र अब एडमिन सूची में नहीं है।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`); } } catch (e) {}
     if (!me) me = { u, name: u };
     const liveDemo = await M.isLiveDemo();
@@ -76,6 +76,7 @@
       if (DEMO() && liveDemo && !Object.keys(DB.students).length && !ls.get('msvm.demoWiped')) await seedDemo();
       const job = ls.get('msvm.job'); if (job) { ls.del('msvm.job'); await runJob(job); }
       await att(td().slice(0, 7));
+      loadSigs().then(() => { if (tab === 'set') draw(); }).catch(() => {});
       draw(); PS.onStatus('ok'); pRetry();
     } catch (e) {
       stop(`<h2 style="margin:0">डेटा नहीं खुला</h2><p class="err" style="margin:0">${esc(e.message)}</p><p class="help" style="margin:0">GitHub में "${esc(M.dataRepo().repo)}" नाम की <b>Private</b> रिपॉज़िटरी बनाएँ (Add a README के साथ) और टोकन में उसे भी चुनें। नाम अलग रखा है तो नीचे लिखें।</p><form id="repoFix" style="display:grid;gap:10px"><label>प्राइवेट रिपॉज़िटरी का नाम<input name="r" value="${esc(M.dataRepo().repo)}" autocapitalize="none"></label><button class="btn btn-blue">सेव करके फिर कोशिश करें</button></form>`);
@@ -513,8 +514,8 @@
       (a, el) => { if (a === 'close') closeEd(); if (a === 'edit') staffForm(s); if (a === 'pay') salForm(id); if (a === 'slip') slip(s, s.pay.find(p => p.id === el.dataset.p)); if (a === 'delp') confirmBox('यह वेतन-भुगतान रद्द होगा।', () => { s.pay = s.pay.filter(p => p.id !== el.dataset.p); save('staff.json'); draw(); staffView(id); }, 'हाँ, रद्द करें'); });
   }
   function slip(s, p) {
-    const html = docHead() + `<div class="doc rcpt">${schoolHead()}<h3 class="dtitle">वेतन पर्ची — ${monthName(p.month)}</h3><table class="dt"><tr><td>नाम</td><td><b>${esc(s.name)}</b></td><td>पद</td><td>${esc(s.post)}</td></tr><tr><td>तारीख</td><td>${fd(p.d)}</td><td>तरीका</td><td>${esc(p.mode)}</td></tr></table><table class="dt" style="margin-top:10px"><tr><th>विवरण</th><th class="n">राशि</th></tr><tr><td>मूल वेतन</td><td class="n">${rs(s.salary)}</td></tr>${+p.amt !== +s.salary ? `<tr><td>कटौती / अतिरिक्त${p.note ? ' — ' + esc(p.note) : ''}</td><td class="n">${rs(p.amt - s.salary)}</td></tr>` : ''}<tr><td><b>कुल भुगतान</b></td><td class="n"><b>${rs(p.amt)}</b></td></tr></table><div class="sign"><span>प्राप्तकर्ता के हस्ताक्षर</span><span>प्रधानाचार्य</span></div></div>`;
-    openEd(`<h2 style="margin:0">वेतन पर्ची</h2><p style="margin:0">${esc(s.name)} — ${monthName(p.month)}: <b class="paid">${rs(p.amt)}</b></p><div class="row"><button type="button" class="btn btn-line" data-x="close">बंद करें</button><button type="button" class="btn btn-blue" data-x="print">प्रिंट</button>${s.mob ? `<a class="btn btn-line" target="_blank" rel="noopener" href="${esc(wa(s.mob, `${SCHOOL.name}\n${monthName(p.month)} का वेतन: ${rs(p.amt)}\nतारीख: ${fd(p.d)} (${p.mode})`))}">WhatsApp</a>` : ''}</div>`, a => { if (a === 'close') closeEd(); if (a === 'print') printHTML(html, 'वेतन पर्ची'); });
+    const html = () => docHead() + `<div class="doc rcpt">${schoolHead()}<h3 class="dtitle">वेतन पर्ची — ${monthName(p.month)}</h3><table class="dt"><tr><td>नाम</td><td><b>${esc(s.name)}</b></td><td>पद</td><td>${esc(s.post)}</td></tr><tr><td>तारीख</td><td>${fd(p.d)}</td><td>तरीका</td><td>${esc(p.mode)}</td></tr></table><table class="dt" style="margin-top:10px"><tr><th>विवरण</th><th class="n">राशि</th></tr><tr><td>मूल वेतन</td><td class="n">${rs(s.salary)}</td></tr>${+p.amt !== +s.salary ? `<tr><td>कटौती / अतिरिक्त${p.note ? ' — ' + esc(p.note) : ''}</td><td class="n">${rs(p.amt - s.salary)}</td></tr>` : ''}<tr><td><b>कुल भुगतान</b></td><td class="n"><b>${rs(p.amt)}</b></td></tr></table><div class="sign"><span>प्राप्तकर्ता के हस्ताक्षर</span>${sig('प्रधानाचार्य', 'p')}</div></div>`;
+    openEd(`<h2 style="margin:0">वेतन पर्ची</h2><p style="margin:0">${esc(s.name)} — ${monthName(p.month)}: <b class="paid">${rs(p.amt)}</b></p><div class="row"><button type="button" class="btn btn-line" data-x="close">बंद करें</button><button type="button" class="btn btn-blue" data-x="print">प्रिंट</button>${s.mob ? `<a class="btn btn-line" target="_blank" rel="noopener" href="${esc(wa(s.mob, `${SCHOOL.name}\n${monthName(p.month)} का वेतन: ${rs(p.amt)}\nतारीख: ${fd(p.d)} (${p.mode})`))}">WhatsApp</a>` : ''}</div>`, a => { if (a === 'close') closeEd(); if (a === 'print') printWith(html, 'वेतन पर्ची'); });
   }
 
   /* ================= ACCOUNTS ================= */
@@ -541,7 +542,7 @@
   function vSet() {
     return `<form class="card" id="setForm"><h2>सेटिंग</h2><div class="grid2"><label>सत्र किस महीने से शुरू होता है<select name="start">${MON.map((m, i) => `<option value="${i + 1}" ${+DB.start === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label><label>TC संख्या की शुरुआत<input name="tcPrefix" value="${esc(DB.tcPrefix || 'TC/')}"></label></div>
       <label style="margin-top:12px">कक्षाएँ (कॉमा से अलग)<textarea name="cls" rows="2">${esc(classes().join(', '))}</textarea></label><button class="btn btn-blue" style="margin-top:12px">सेव करें</button></form>
-      <section class="card"><h2>बैकअप</h2><p class="help" style="margin-top:0">सारा डेटा प्राइवेट GitHub रिपॉज़िटरी में है, और हर बदलाव का इतिहास भी वहीं रहता है। फिर भी महीने में एक बार बैकअप फ़ाइल डाउनलोड कर लें।</p><button class="btn btn-line" data-do="backup">पूरा बैकअप डाउनलोड करें</button></section>
+      ${vSig()}<section class="card"><h2>बैकअप</h2><p class="help" style="margin-top:0">सारा डेटा प्राइवेट GitHub रिपॉज़िटरी में है, और हर बदलाव का इतिहास भी वहीं रहता है। फिर भी महीने में एक बार बैकअप फ़ाइल डाउनलोड कर लें।</p><button class="btn btn-line" data-do="backup">पूरा बैकअप डाउनलोड करें</button></section>
       <section class="card"><h2>नमूना (डेमो) डेटा</h2><p class="help" style="margin-top:0">देखने के लिए नमूना छात्र, स्टाफ़, फीस, हाज़िरी आदि डालें — या असली काम शुरू करने से पहले सब मिटाएँ।</p><div class="btnrow" style="margin:0"><button class="btn btn-line" data-do="seed">नमूना डेटा डालें</button><button class="btn btn-x" data-do="wipe">सारा डेटा मिटाएँ</button></div></section>`;
   }
 
@@ -555,7 +556,7 @@
     printHTML(docHead() + `<div class="ids">${cards.join('')}</div>`, 'ID कार्ड');
   }
   function bonafide(s) {
-    printHTML(docHead() + `<div class="doc cert">${schoolHead()}<h3 class="dtitle">प्रमाण-पत्र</h3><p>प्रमाणित किया जाता है कि <b>${esc(s.name)}</b>, ${s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र'} श्री <b>${esc(s.father || '……………')}</b>${s.mother ? ` एवं श्रीमती <b>${esc(s.mother)}</b>` : ''}, निवासी ${esc(s.addr || '……………')}, इस विद्यालय की कक्षा <b>${esc(s.cls)}</b> ${s.status === 'left' ? 'के छात्र रहे हैं' : 'में सत्र ' + esc(sessionLabel()) + ' में अध्ययनरत हैं'}। विद्यालय के अभिलेख के अनुसार ${s.sex === 'लड़की' ? 'इनकी' : 'इनकी'} जन्म तिथि <b>${fd(s.dob) || '……………'}</b> है तथा प्रवेश संख्या <b>${esc(s.sr || '—')}</b> है।</p><p>इनका आचरण एवं व्यवहार अच्छा है। हम इनके उज्ज्वल भविष्य की कामना करते हैं।</p><div class="sign"><span>दिनांक: ${fd(td())}</span><span>प्रधानाचार्य</span></div></div>`, 'प्रमाण-पत्र ' + s.name);
+    printWith(() => docHead() + `<div class="doc cert">${schoolHead()}<h3 class="dtitle">प्रमाण-पत्र</h3><p>प्रमाणित किया जाता है कि <b>${esc(s.name)}</b>, ${s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र'} श्री <b>${esc(s.father || '……………')}</b>${s.mother ? ` एवं श्रीमती <b>${esc(s.mother)}</b>` : ''}, निवासी ${esc(s.addr || '……………')}, इस विद्यालय की कक्षा <b>${esc(s.cls)}</b> ${s.status === 'left' ? 'के छात्र रहे हैं' : 'में सत्र ' + esc(sessionLabel()) + ' में अध्ययनरत हैं'}। विद्यालय के अभिलेख के अनुसार ${s.sex === 'लड़की' ? 'इनकी' : 'इनकी'} जन्म तिथि <b>${fd(s.dob) || '……………'}</b> है तथा प्रवेश संख्या <b>${esc(s.sr || '—')}</b> है।</p><p>इनका आचरण एवं व्यवहार अच्छा है। हम इनके उज्ज्वल भविष्य की कामना करते हैं।</p><div class="sign"><span>दिनांक: ${fd(td())}</span>${sig('प्रधानाचार्य', 'p')}</div></div>`, 'प्रमाण-पत्र ' + s.name);
   }
   function tcForm(s) {
     const no = s.tcNo || (DB.tcPrefix || 'TC/') + String((+DB.tcCount || 0) + 1).padStart(3, '0');
@@ -569,14 +570,144 @@
         s.tcNo = fv('no'); s.tcReason = fv('reason'); if (fv('mark') || s.status === 'left') { s.status = 'left'; s.left = fv('left') || td(); }
         save('students.json'); closeEd(); draw();
         const rows = [['TC संख्या', s.tcNo], ['प्रवेश संख्या (S.R.)', s.sr], ['छात्र का नाम', s.name], ['पिता का नाम', s.father], ['माता का नाम', s.mother], ['जन्म तिथि', fd(s.dob)], ['वर्ग', s.cat], ['धर्म', s.rel], ['प्रवेश तिथि', fd(s.adm)], ['अंतिम कक्षा', s.cls], ['अगली कक्षा में उत्तीर्ण', fv('passed')], ['विद्यालय छोड़ने की तिथि', fd(s.left || fv('left'))], ['छोड़ने का कारण', s.tcReason], ['आचरण', fv('conduct')], ['बकाया फीस', fee(s).due > 0 ? rs(fee(s).due) : 'कोई नहीं'], ['पता', s.addr]];
-        printHTML(docHead() + `<div class="doc">${schoolHead()}<h3 class="dtitle">स्थानांतरण प्रमाण-पत्र</h3><table class="dt">${rows.map(([k, v], i) => `<tr><td style="width:6%">${i + 1}</td><td style="width:40%">${k}</td><td><b>${esc(v || '—')}</b></td></tr>`).join('')}</table><p style="margin-top:14px">प्रमाणित किया जाता है कि उपरोक्त विवरण विद्यालय के अभिलेख के अनुसार सही है।</p><div class="sign"><span>कक्षा अध्यापक</span><span>प्रधानाचार्य (मुहर सहित)</span></div><p style="font-size:13px;margin-top:12px">जारी करने की तिथि: ${fd(td())}</p></div>`, 'TC ' + s.name);
+        if (qrOn() && !s.tcVc) { s.tcVc = newCode(); save('students.json'); }
+        printWith(async () => { if (qrOn()) { try { await pushVerify([[s.tcVc, { k: 'tc', no: s.tcNo, n: s.name, f: s.father, c: s.cls, d: td(), l: s.left, s: SCHOOL.name }]], []); } catch (e) { toast('QR जाँच अभी वेबसाइट पर नहीं जुड़ी (इंटरनेट?)। TC दोबारा छापने पर जुड़ जाएगी।', 7000); } } return docHead() + QR_CSS + `<div class="doc">${qrBlock(s.tcVc, 'qrt')}${schoolHead()}<h3 class="dtitle">स्थानांतरण प्रमाण-पत्र</h3><table class="dt">${rows.map(([k, v], i) => `<tr><td style="width:6%">${i + 1}</td><td style="width:40%">${k}</td><td><b>${esc(v || '—')}</b></td></tr>`).join('')}</table><p style="margin-top:14px">प्रमाणित किया जाता है कि उपरोक्त विवरण विद्यालय के अभिलेख के अनुसार सही है।</p><div class="sign">${sig('कक्षा अध्यापक', 't')}${sig('प्रधानाचार्य (मुहर सहित)', 'p')}</div><p style="font-size:13px;margin-top:12px">जारी करने की तिथि: ${fd(td())}</p></div>`; }, 'TC ' + s.name);
       });
   }
   function marksheetHTML(e, r, tot) {
     return `<div class="doc">${schoolHead()}<h3 class="dtitle">अंकपत्र — ${esc(e.name)}</h3><table class="dt"><tr><td>नाम</td><td><b>${esc(r.s.name)}</b></td><td>कक्षा</td><td>${esc(e.cls)}</td></tr><tr><td>पिता</td><td>${esc(r.s.father)}</td><td>रोल नंबर</td><td>${esc(r.s.roll || '—')}</td></tr><tr><td>सत्र</td><td>${esc(sessionLabel())}</td><td>प्रवेश सं.</td><td>${esc(r.s.sr || '—')}</td></tr></table>
       <table class="dt" style="margin-top:10px"><tr><th>विषय</th><th class="n">पूर्णांक</th><th class="n">उत्तीर्णांक</th><th class="n">प्राप्तांक</th></tr>${e.subs.map((sb, i) => `<tr><td>${esc(sb.n)}</td><td class="n">${esc(sb.max)}</td><td class="n">${Math.ceil(sb.max * 0.33)}</td><td class="n"><b>${esc(r.m[i] ?? '—')}</b></td></tr>`).join('')}<tr><td><b>कुल</b></td><td class="n"><b>${tot}</b></td><td></td><td class="n"><b>${r.sum}</b></td></tr></table>
       <table class="dt" style="margin-top:10px"><tr><td>प्रतिशत: <b>${r.pct}%</b></td><td>ग्रेड: <b>${esc(r.grade)}</b></td><td>स्थान: <b>${r.rank || '—'}</b></td><td>परिणाम: <b>${r.pass ? 'उत्तीर्ण' : 'अनुत्तीर्ण'}</b></td></tr></table>
-      <div class="sign"><span>कक्षा अध्यापक</span><span>प्रधानाचार्य</span></div></div>`;
+      <div class="sign">${sig('कक्षा अध्यापक', 't')}${sig('प्रधानाचार्य', 'p')}</div></div>`;
+  }
+
+  /* ================= QR से असलियत जाँच ================= */
+  /* हर प्रमाण-पत्र/TC का एक गुप्त कोड बनता है। वेबसाइट की data/verify.json में सिर्फ़ उसका
+     ताला-बंद (AES) रूप जाता है — कोड (QR) के बिना कोई कुछ नहीं पढ़ सकता। */
+  const VERIFY_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'verify.html';
+  const qrOn = () => !DB.qrOff;
+  function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(10)); return Array.from(r, x => A[x % A.length]).join(''); }
+  const showCode = c => c.slice(0, 5) + '-' + c.slice(5);
+  const b64 = u8 => btoa(String.fromCharCode(...u8));
+  async function sha(t) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))); }
+  async function sealRec(code, payload) {
+    const id = Array.from(await sha('msvm-id|' + code), b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    const key = await crypto.subtle.importKey('raw', await sha('msvm-key|' + code), 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(payload))));
+    return [id, { i: b64(iv), c: b64(ct) }];
+  }
+  async function recId(code) { return Array.from(await sha('msvm-id|' + code), b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); }
+  function qrSVG(code) { try { const q = qrcode(0, 'M'); q.addData(VERIFY_URL() + '#' + code); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ''; } }
+  const certPayload = c => ({ k: 'cert', no: c.no, t: (CT[c.type] || CT.part).t, n: c.snap.name, f: c.snap.father, c: c.snap.cls, r: c.rank, e: c.event, p: c.pct, d: c.date, s: SCHOOL.name });
+  /* add: [[code, payload]], remove: [code] */
+  async function pushVerify(add, remove) {
+    if (!add.length && !remove.length) return true;
+    let V0 = null; try { V0 = await readSiteJSON('data/verify.json'); } catch (e) {} V0 = V0 && V0.items ? V0 : { v: 1, items: {} };
+    for (const [code, pl] of add) { const [id, rec] = await sealRec(code, pl); V0.items[id] = rec; }
+    for (const code of remove) delete V0.items[await recId(code)];
+    await commit([{ path: 'data/verify.json', content: JSON.stringify(V0) + '\n' }], 'प्रमाण-पत्र जाँच अपडेट');
+    return true;
+  }
+  async function ensureVerify(list) {
+    if (!qrOn()) return;
+    list.forEach(c => { if (!c.vc) c.vc = newCode(); });
+    const todo = certLog().filter(c => c.vc && !c.vPub);
+    if (!todo.length) return;
+    try { await pushVerify(todo.map(c => [c.vc, certPayload(c)]), []); todo.forEach(c => c.vPub = true); }
+    catch (e) { toast('QR जाँच अभी वेबसाइट पर नहीं जुड़ी (इंटरनेट?)। अगली बार कोई प्रमाण-पत्र छापने पर अपने-आप जुड़ जाएगी।', 7000); }
+    save('students.json');
+  }
+  const qrBlock = (code, cls) => qrOn() && code ? `<div class="${cls}">${qrSVG(code)}<small>स्कैन करके जाँचें<br><b>${showCode(code)}</b></small></div>` : '';
+  const QR_CSS = `<style>.qrb{position:absolute;top:10mm;left:8mm;width:21mm;text-align:center;font-size:9px;line-height:1.25;color:#6b5a2a;z-index:3}.qrb svg{width:21mm;height:21mm;display:block;background:#fff;padding:1mm;box-sizing:content-box;margin-left:-1mm}.qrb b{font-family:monospace;font-size:9.5px;color:#333}
+  .qrt{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:22mm;text-align:center;font-size:9px;line-height:1.25;color:#444}.qrt svg{width:22mm;height:22mm;display:block}.qrt b{font-family:monospace;font-size:10px}</style>`;
+
+  /* ================= हस्ताक्षर और मुहर ================= */
+  const SIG = {}; const SIG_KEYS = { p: 'प्रधानाचार्य के हस्ताक्षर', t: 'कक्षा अध्यापक के हस्ताक्षर', seal: 'विद्यालय की मुहर' };
+  let PO = { sign: false, theme: '' };
+  async function loadSigs() { DB.sig = DB.sig || {}; for (const k in SIG_KEYS) if (DB.sig[k] && !SIG[k]) { const b = await pReadRaw('sign/' + k + '.png'); SIG[k] = b ? 'data:image/png;base64,' + b : ''; } }
+  const hasSig = () => Object.keys(SIG_KEYS).some(k => SIG[k]);
+  function sig(label, who, cls) {
+    const img = PO.sign && SIG[who] ? `<img class="sgi" src="${SIG[who]}" alt="">` : '';
+    const seal = who === 'p' && PO.sign && SIG.seal ? `<img class="sgs" src="${SIG.seal}" alt="">` : '';
+    return `<span class="sgx ${cls || ''}">${seal}${img}${label}</span>`;
+  }
+  const SIG_CSS = `<style>.sgx{position:relative}.sgi{position:absolute;left:50%;bottom:calc(100% + .3mm);transform:translateX(-50%);height:13mm;max-width:54mm;object-fit:contain}.sgs{position:absolute;right:calc(100% - 16mm);bottom:-3mm;width:24mm;height:24mm;object-fit:contain;opacity:.88;transform:rotate(-12deg);mix-blend-mode:multiply}#printArea .sign{margin-top:64px}</style>`;
+  const RCT = {
+    blue: { n: 'नीला', c: ['#1640a8', '#f7c21a', '#eef3fc'] },
+    royal: { n: 'शाही मैरून-सुनहरा', c: ['#7a1f2b', '#d4a73a', '#fbf3e4'] },
+    green: { n: 'हरियाली', c: ['#1f6f43', '#9bd36a', '#ecf7ef'] },
+    saffron: { n: 'केसरिया', c: ['#c2410c', '#fde68a', '#fff4e8'] },
+    mono: { n: 'सादा (कम स्याही)', c: ['#ffffff', '#ffffff', '#ffffff'] }
+  };
+  function printWith(build, title, opt = {}) {
+    const go = async o => { PO = o; const html = await build(); printHTML(SIG_CSS + html, title); };
+    if (!opt.theme && !hasSig()) return go({ sign: false, theme: '' });
+    const th = RCT[DB.rcTheme] ? DB.rcTheme : 'blue';
+    openEd(`<h2 style="margin:0">प्रिंट से पहले</h2>
+      ${hasSig() ? `<label class="chk"><input type="checkbox" name="sign" checked> हस्ताक्षर और मुहर लगाएँ</label><p class="help" style="margin:0">✓ हटाएँगे तो पेन से sign करने की खाली जगह रहेगी।</p>` : `<p class="help" style="margin:0">हस्ताक्षर अभी नहीं जोड़े हैं। <button type="button" class="btn btn-line btn-sm" data-x="goSig">हस्ताक्षर जोड़ें</button></p>`}
+      ${opt.theme ? `<h3 style="margin:8px 0 0">रिपोर्ट कार्ड का डिज़ाइन</h3><div class="thg">${Object.entries(RCT).map(([k, t]) => `<label class="thc"><input type="radio" name="th" value="${k}" ${k === th ? 'checked' : ''}><span class="sw ${k === 'mono' ? 'mono' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]}"></span><b>${t.n}</b>${k === th ? '<small>डिफ़ॉल्ट</small>' : ''}</label>`).join('')}</div><label class="chk"><input type="checkbox" name="def"> चुना हुआ डिज़ाइन आगे के लिए डिफ़ॉल्ट बनाएँ</label>` : ''}
+      <div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-blue">प्रिंट करें</button></div>`,
+      a => {
+        if (a === 'cancel') return closeEd(); if (a === 'goSig') { closeEd(); location.hash = 'set'; setTimeout(() => { const c = $('#sigCard'); if (c) c.scrollIntoView({ block: 'start' }); }, 300); return; } if (a !== 'save') return;
+        const r = $('#edForm [name=th]:checked'); const theme = opt.theme ? (r ? r.value : th) : '';
+        if (opt.theme && fv('def') && theme !== DB.rcTheme) { DB.rcTheme = theme; save('students.json'); }
+        const o = { sign: hasSig() && !!fv('sign'), theme }; closeEd(); go(o);
+      });
+  }
+  function vSig() {
+    return `<section class="card" id="sigCard"><h2 style="margin-top:0">हस्ताक्षर और मुहर</h2><p class="help" style="margin-top:0">एक बार जोड़ दें — फिर प्रमाण-पत्र, TC, रिपोर्ट कार्ड, अंकपत्र और वेतन पर्ची छापते समय <b>"हस्ताक्षर लगाएँ"</b> चुन सकते हैं। ये फ़ोटो सिर्फ़ प्राइवेट रिपॉज़िटरी में रहती हैं, वेबसाइट पर नहीं।</p>
+      <div class="sigs">${Object.entries(SIG_KEYS).map(([k, l]) => `<div class="sigbox"><b>${l}</b><div class="sigprev">${SIG[k] ? `<img src="${SIG[k]}" alt="">` : DB.sig && DB.sig[k] ? '<span>लोड हो रहा है…</span>' : '<span>अभी नहीं जोड़ा</span>'}</div>
+        <div class="btnrow" style="margin:0"><label class="btn btn-line btn-sm" style="cursor:pointer">📷 फ़ोटो से<input type="file" accept="image/*" data-sigfile="${k}" hidden></label>${k !== 'seal' ? `<button class="btn btn-line btn-sm" data-do="sigDraw" data-id="${k}">✍️ उँगली से</button>` : ''}${SIG[k] ? `<button class="btn btn-x btn-sm" data-do="sigDel" data-id="${k}">हटाएँ</button>` : ''}</div></div>`).join('')}</div>
+      <p class="help" style="margin-bottom:0"><b>फ़ोटो का तरीका:</b> सफ़ेद काग़ज़ पर नीले/काले पेन से sign करें (मुहर के लिए ठप्पा लगाएँ), अच्छी रोशनी में ऊपर से फ़ोटो लें। काग़ज़ का सफ़ेद हिस्सा अपने-आप हट जाएगा।</p></section>
+      <section class="card"><h2 style="margin-top:0">QR से असलियत जाँच</h2><p class="help" style="margin-top:0">प्रमाण-पत्र और TC पर एक QR कोड छपता है। कोई भी फ़ोन से स्कैन करे तो वेबसाइट पर दिखेगा कि यह विद्यालय का <b>असली</b> प्रमाण-पत्र है (नाम, कक्षा, स्थान)। वेबसाइट पर जानकारी ताला-बंद रहती है — QR/कोड के बिना कोई नहीं पढ़ सकता। सूची से प्रमाण-पत्र हटाने पर वह "नहीं मिला" दिखेगा।</p>
+      <label class="chk"><input type="checkbox" id="qrOn" ${qrOn() ? 'checked' : ''}> प्रमाण-पत्र और TC पर QR कोड छापें</label><p class="help" style="margin-bottom:0">जाँच का पेज: <a href="verify.html" target="_blank" rel="noopener">${esc(VERIFY_URL())}</a></p></section>`;
+  }
+  /* फ़ोटो से: सफ़ेद काग़ज़ हटाकर सिर्फ़ स्याही (पारदर्शी PNG) */
+  function inkPNG(src, maxH) {
+    return new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => {
+        const c = document.createElement('canvas'); const sc = Math.min(1, 1600 / Math.max(im.width, im.height)); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+        const L = new Float32Array(c.width * c.height); let sum = 0;
+        for (let i = 0; i < L.length; i++) { L[i] = .299 * p[i * 4] + .587 * p[i * 4 + 1] + .114 * p[i * 4 + 2]; sum += L[i]; }
+        const sorted = Array.from(L).sort((a, b) => a - b); const paper = sorted[Math.floor(L.length * .6)]; const hi = paper - 18, lo = Math.max(0, paper - 110);
+        for (let i = 0; i < L.length; i++) {
+          const a = L[i] >= hi ? 0 : L[i] <= lo ? 255 : Math.round(255 * (hi - L[i]) / (hi - lo));
+          const k = .75; p[i * 4] *= k; p[i * 4 + 1] *= k; p[i * 4 + 2] *= k; p[i * 4 + 3] = a;
+        }
+        x.putImageData(d, 0, 0); res(trimPNG(c, maxH));
+      }; im.onerror = () => rej(new Error('फ़ोटो नहीं खुली')); im.src = src;
+    });
+  }
+  function trimPNG(c, maxH) {
+    const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let t = c.height, b = -1, l = c.width, r = -1;
+    for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 40) { if (y < t) t = y; if (y > b) b = y; if (xx < l) l = xx; if (xx > r) r = xx; }
+    if (b < 0) return null; const pad = 6; l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(c.width - 1, r + pad); b = Math.min(c.height - 1, b + pad);
+    const w = r - l + 1, h = b - t + 1, sc = Math.min(1, maxH / h); const o = document.createElement('canvas'); o.width = Math.round(w * sc); o.height = Math.round(h * sc);
+    o.getContext('2d').drawImage(c, l, t, w, h, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+  }
+  async function saveSig(k, url) {
+    if (!url) { toast('स्याही नहीं दिखी — साफ़ फ़ोटो लें या दोबारा sign करें।', 5000); return; }
+    try { toast('सेव हो रहा है…'); await pPutRaw('sign/' + k + '.png', url.split(',')[1]); SIG[k] = url; DB.sig = DB.sig || {}; DB.sig[k] = true; save('students.json'); draw(); toast(SIG_KEYS[k] + ' जुड़ गए ✓'); } catch (e) { toast('सेव नहीं हुआ: ' + e.message, 6000); }
+  }
+  function sigFile(k, file) {
+    const rd = new FileReader(); rd.onload = async () => {
+      const r = await M.photoEditor(rd.result, k === 'seal' ? 'seal' : 'sign', k === 'seal' ? 'मुहर को बीच में रखें' : 'हस्ताक्षर को फ़्रेम में रखें'); if (!r) return;
+      try { saveSig(k, await inkPNG(r.url, k === 'seal' ? 420 : 260)); } catch (e) { toast(e.message); }
+    }; rd.readAsDataURL(file);
+  }
+  function sigDraw(k) {
+    openEd(`<h2 style="margin:0">${SIG_KEYS[k]} — उँगली से</h2><p class="help" style="margin:0">नीचे सफ़ेद जगह पर उँगली या माउस से sign करें।</p>
+      <div class="sigpad"><canvas id="sigC" width="900" height="320"></canvas><span class="sigline"></span></div>
+      <div class="row" style="justify-content:flex-start"><label class="chk"><input type="radio" name="ink" value="#1b2a6b" checked> नीली स्याही</label><label class="chk"><input type="radio" name="ink" value="#111111"> काली स्याही</label></div>
+      <div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button type="button" class="btn btn-line" data-x="clear">मिटाएँ</button><button class="btn btn-blue">सेव करें</button></div>`,
+      a => { if (a === 'cancel') return closeEd(); if (a === 'clear') { const c = $('#sigC'); c.getContext('2d').clearRect(0, 0, c.width, c.height); return; } if (a !== 'save') return; const url = trimPNG($('#sigC'), 260); closeEd(); saveSig(k, url); });
+    const c = $('#sigC'), x = c.getContext('2d'); let down = false, last = null;
+    const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+    c.addEventListener('pointerdown', e => { down = true; last = pt(e); c.setPointerCapture(e.pointerId); e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (!down) return; const p = pt(e); const ink = ($('#edForm [name=ink]:checked') || {}).value || '#1b2a6b'; x.strokeStyle = ink; x.lineCap = x.lineJoin = 'round'; x.lineWidth = e.pointerType === 'pen' ? 3 + 4 * (e.pressure || .5) : 5; x.beginPath(); x.moveTo(last[0], last[1]); const mx = (last[0] + p[0]) / 2, my = (last[1] + p[1]) / 2; x.quadraticCurveTo(last[0], last[1], mx, my); x.lineTo(p[0], p[1]); x.stroke(); last = p; e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => c.addEventListener(n, () => down = false));
   }
 
   /* ================= प्रमाण-पत्र और रिपोर्ट कार्ड ================= */
@@ -685,13 +816,13 @@
     const m = MEDAL[c.rank] || DEF_MEDAL; const medalTxt = c.rank && RANKS.indexOf(c.rank) < 3 ? c.rank : '★';
     const rk = c.rank ? `<div class="rk" style="background:linear-gradient(180deg,${m[0]},${m[1]});color:${m[3]};border:.5mm solid ${m[2]}">${esc(c.rank)} स्थान</div>` : '';
     const logo = SCHOOL.logo ? esc(SCHOOL.logo) : '';
-    return `<div class="ce"><div class="cb"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="ci">${logo ? `<img class="wm" src="${logo}" alt="">` : ''}<span class="cno">क्रमांक: ${esc(c.no)}</span><span class="cdt">दिनांक: ${fd(c.date)}</span>
+    return `<div class="ce"><div class="cb"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="ci">${logo ? `<img class="wm" src="${logo}" alt="">` : ''}<span class="cno">क्रमांक: ${esc(c.no)}</span>${qrBlock(c.vc, 'qrb')}<span class="cdt">दिनांक: ${fd(c.date)}</span>
       <div class="chd">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}</small></div></div>
       <div class="ct">${esc(C.t)}</div><div class="cen">${esc(C.en)}</div><div class="orn"><span></span><i>✦ ❖ ✦</i><span></span></div>${rk}
       <div class="cx">प्रमाणित किया जाता है कि ${who} ${body}<br>हम उसके उज्ज्वल भविष्य की कामना करते हैं।</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ''}
-      <div class="cf"><span class="sg">कक्षा अध्यापक</span><div class="md" style="background:radial-gradient(circle at 35% 30%,${m[0]},${m[1]} 55%,${m[2]});color:${m[3]};box-shadow:0 0 0 1.3mm #fff,0 0 0 2.1mm ${m[2]}"><i></i>${esc(medalTxt)}</div><span class="sg">प्रधानाचार्य</span></div></div></div></div>`;
+      <div class="cf">${sig('कक्षा अध्यापक', 't', 'sg')}<div class="md" style="background:radial-gradient(circle at 35% 30%,${m[0]},${m[1]} 55%,${m[2]});color:${m[3]};box-shadow:0 0 0 1.3mm #fff,0 0 0 2.1mm ${m[2]}"><i></i>${esc(medalTxt)}</div>${sig('प्रधानाचार्य', 'p', 'sg')}</div></div></div></div>`;
   }
-  function printCerts(list) { if (!list.length) return; printHTML(CERT_CSS + list.map(certHTML).join(''), list.length === 1 ? 'प्रमाण-पत्र ' + list[0].snap.name : list.length + ' प्रमाण-पत्र'); }
+  function printCerts(list) { if (!list.length) return; printWith(async () => { await ensureVerify(list); return CERT_CSS + QR_CSS + list.map(certHTML).join(''); }, list.length === 1 ? 'प्रमाण-पत्र ' + list[0].snap.name : list.length + ' प्रमाण-पत्र'); }
 
   function rcNoteForm(sid) {
     const s = DB.students[sid]; if (!s) return; const k = sessionLabel(); const n = (s.rcard || {})[k] || { r: '', q: {} };
@@ -713,20 +844,26 @@
     return out;
   }
   const RC_CSS = `<style>@page{size:A4;margin:8mm}#printArea{font-family:Mukta,sans-serif;color:#1a1f2b}
-  .rc{width:194mm;height:280mm;box-sizing:border-box;border:.8mm solid var(--p);border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;margin:0 auto;page-break-after:always;break-after:page;font-size:14px;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}.rc:last-child{page-break-after:auto;break-after:auto}
-  .rh{background:var(--p);color:#fff;display:flex;align-items:center;gap:5mm;padding:4mm 6mm}.rh img{width:19mm;height:19mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1mm #fff}.rh b{display:block;font-family:"Baloo 2",Mukta;font-size:27px;line-height:1.05}.rh small{font-size:14px;opacity:.9}
-  .rt{background:var(--a2);color:#3a2a05;text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px;padding:1.5mm}
-  .rb{padding:4mm 6mm;display:flex;flex-direction:column;gap:3mm;flex:1;min-height:0}
-  .ri{display:flex;gap:5mm;align-items:stretch}.ri .ph{width:25mm;height:31mm;border:.4mm solid #c8d3ea;border-radius:2mm;object-fit:cover;background:#eef3fc;flex:none;display:grid;place-items:center;color:#8b97b0;font-size:12px}
-  .ri table{flex:1;border-collapse:collapse}.ri td{padding:.7mm 2mm;border-bottom:.3mm dotted #c8d3ea}.ri td.k{color:#5a6478;width:24mm}.ri td.v{font-weight:600}
-  .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{background:#eef3fc;color:var(--p);font-weight:700;padding:1.2mm 2mm;border:.3mm solid #c8d3ea}.mt th small{display:block;font-weight:400;color:#5a6478;font-size:11px}.mt td{border:.3mm solid #c8d3ea;padding:1mm 2mm;text-align:center}.mt td:first-child{text-align:start;font-weight:600}.mt tr.tt td{background:#f6f8fd;font-weight:700}.mt .f{color:#b3261e;font-weight:700}
-  .g2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.bx{border:.3mm solid #c8d3ea;border-radius:2mm;padding:2.5mm 3.5mm}.bx h4{margin:0 0 1.5mm;color:var(--p);font-family:"Baloo 2",Mukta;font-size:16px}
-  .big{font-family:"Baloo 2",Mukta;font-weight:800;font-size:26px;color:var(--p);line-height:1.1}.bar{height:2.4mm;background:#e6ecf7;border-radius:2mm;overflow:hidden;margin-top:1.5mm}.bar i{display:block;height:100%;background:var(--p)}
-  .ql{width:100%!important;display:table!important;border-collapse:collapse}.ql td:first-child{width:75%}.ql td{padding:.8mm 0;border-bottom:.3mm dotted #c8d3ea}.ql td+td{text-align:end;font-weight:700;color:var(--p)}
-  .rm{font-family:Kalam,Mukta;font-size:17px;color:#24314f;min-height:12mm;line-height:1.6}
-  .res{border-radius:2mm;padding:2.5mm;text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px}.res.ok{background:#e4f4e8;color:#17602f;border:.4mm solid #7cc495}.res.no{background:#fdeaea;color:#a12020;border:.4mm solid #ec9a9a}.res.na{background:#f1f3f8;color:#5a6478;border:.4mm solid #c8d3ea}
+  .rc{width:194mm;height:280mm;box-sizing:border-box;border:.8mm solid var(--rp);border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;margin:0 auto;page-break-after:always;break-after:page;font-size:14px;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}.rc:last-child{page-break-after:auto;break-after:auto}
+  .rh{background:var(--rp);color:#fff;display:flex;align-items:center;gap:5mm;padding:3mm 6mm}.rh img{width:19mm;height:19mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1mm #fff}.rh b{display:block;font-family:"Baloo 2",Mukta;font-size:27px;line-height:1.05}.rh small{font-size:14px;opacity:.9}
+  .rt{background:var(--ra);color:var(--rat);text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px;padding:1.5mm}
+  .rb{padding:3mm 6mm 4mm;display:flex;flex-direction:column;gap:2.4mm;flex:1;min-height:0}
+  .ri{display:flex;gap:5mm;align-items:stretch}.ri .ph{width:25mm;height:31mm;border:.4mm solid var(--rbd);border-radius:2mm;object-fit:cover;background:var(--rl);flex:none;display:grid;place-items:center;color:#8b97b0;font-size:12px}
+  .ri table{flex:1;border-collapse:collapse}.ri td{padding:.4mm 2mm;border-bottom:.3mm dotted var(--rbd)}.ri td.k{color:#5a6478;width:24mm}.ri td.v{font-weight:600}
+  .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{background:var(--rl);color:var(--rp);font-weight:700;padding:1.2mm 2mm;border:.3mm solid var(--rbd)}.mt th small{display:block;font-weight:400;color:#5a6478;font-size:11px}.mt td{border:.3mm solid var(--rbd);padding:.7mm 2mm;text-align:center}.mt td:first-child{text-align:start;font-weight:600}.mt tr.tt td{background:var(--rl);font-weight:700}.mt .f{color:#b3261e;font-weight:700}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.bx{border:.3mm solid var(--rbd);border-radius:2mm;padding:2.5mm 3.5mm}.bx h4{margin:0 0 1.5mm;color:var(--rp);font-family:"Baloo 2",Mukta;font-size:16px}
+  .big{font-family:"Baloo 2",Mukta;font-weight:800;font-size:26px;color:var(--rp);line-height:1.1}.bar{height:2.4mm;background:var(--rl);border-radius:2mm;overflow:hidden;margin-top:1.5mm}.bar i{display:block;height:100%;background:var(--rp)}
+  .ql{width:100%!important;display:table!important;border-collapse:collapse}.ql td:first-child{width:75%}.ql td{padding:.4mm 0;border-bottom:.3mm dotted var(--rbd)}.ql td+td{text-align:end;font-weight:700;color:var(--rp)}
+  .rm{font-family:Kalam,Mukta;font-size:17px;color:#24314f;min-height:7mm;line-height:1.45}
+  .res{border-radius:2mm;padding:2.5mm;text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px}.res.ok{background:#e4f4e8;color:#17602f;border:.4mm solid #7cc495}.res.no{background:#fdeaea;color:#a12020;border:.4mm solid #ec9a9a}.res.na{background:#f1f3f8;color:#5a6478;border:.4mm solid var(--rbd)}
   .gs{font-size:11px;color:#5a6478;text-align:center}
-  .rs{display:flex;justify-content:space-between;margin-top:auto;padding-top:10mm;font-size:14px}.rs span{min-width:46mm;border-top:.3mm solid #333;padding-top:1.2mm;text-align:center}</style>`;
+  .rs{display:flex;justify-content:space-between;margin-top:auto;padding-top:15mm;font-size:14px}.rs span{min-width:46mm;border-top:.3mm solid #333;padding-top:1.2mm;text-align:center}
+  .rc{--rp:var(--p);--ra:var(--a2);--rat:#3a2a05;--rl:#eef3fc;--rbd:#c8d3ea}
+  .t-royal{--rp:#7a1f2b;--ra:#d4a73a;--rat:#3d1208;--rl:#fbf3e4;--rbd:#e2c99a;border:1.6mm double #c9a227}.t-royal .rh{justify-content:center;text-align:center}.t-royal .rh img{box-shadow:0 0 0 1mm #d4a73a}.t-royal .rh b,.t-royal .rt,.t-royal .bx h4{font-family:"Tiro Devanagari Hindi",serif;font-weight:400}.t-royal .bx{border-radius:0}
+  .t-green{--rp:#1f6f43;--ra:#bfe59a;--rat:#123d22;--rl:#ecf7ef;--rbd:#bfe0c8;border-radius:6mm}.t-green .rh{border-radius:0 0 8mm 8mm}.t-green .bx{border-radius:4mm;background:#f8fcf9}.t-green .mt th:first-child{border-top-left-radius:2mm}
+  .t-saffron{--rp:#c2410c;--ra:#fde68a;--rat:#5a2a05;--rl:#fff4e8;--rbd:#f3cfa8}.t-saffron .rh{background:linear-gradient(90deg,#b4380a,#ea7a1c)}
+  .t-mono{--rp:#1a1a1a;--ra:#fff;--rat:#111;--rl:#fff;--rbd:#9a9a9a;border-color:#222}.t-mono .rh{background:#fff;color:#111;border-bottom:.6mm solid #222}.t-mono .rh img{box-shadow:none;border:.4mm solid #222}.t-mono .rt{border-bottom:.3mm solid #222}.t-mono .res.ok,.t-mono .res.no,.t-mono .res.na{background:#fff;color:#111;border-color:#222}
+</style>`;
   function reportHTML(s, ph, A) {
     const ce = clsExams(s.cls); const k = sessionLabel(); const note = (s.rcard || {})[k] || { r: '', q: {} };
     const calc = ce.map(e => { const c = examCalc(e); return { e, tot: c.tot, r: c.rows.find(x => x.s.id === s.id), n: c.rows.filter(x => x.filled).length }; });
@@ -738,7 +875,7 @@
     const nx = nextCls(s.cls);
     const res = !last ? '<div class="res na">परिणाम: अभी घोषित नहीं</div>' : last.r.pass ? `<div class="res ok">परिणाम: उत्तीर्ण ✓ ${last.r.rank && last.r.rank <= 3 ? ` · कक्षा में ${RANKS[last.r.rank - 1]} स्थान` : ''}${nx && /वार्षिक/.test(last.e.name) && !/अर्धवार्षिक/.test(last.e.name) ? ` · ${esc(clsName(nx))} में प्रोन्नत` : ''}</div>` : '<div class="res no">परिणाम: अनुत्तीर्ण — और मेहनत की ज़रूरत</div>';
     const info = [['नाम', s.name + (s.nameEn ? ' · ' + s.nameEn : '')], ['कक्षा', s.cls + (s.roll ? '   ·   रोल नं. ' + s.roll : '')], ['पिता', s.father], ['माता', s.mother], ['जन्म तिथि', fd(s.dob)], ['प्रवेश सं.', s.sr]];
-    return `<div class="rc"><div class="rh">${SCHOOL.logo ? `<img src="${esc(SCHOOL.logo)}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}${SCHOOL.phone ? ' · फ़ोन: ' + esc(SCHOOL.phone) : ''}</small></div></div>
+    return `<div class="rc t-${esc(PO.theme || 'blue')}"><div class="rh">${SCHOOL.logo ? `<img src="${esc(SCHOOL.logo)}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}${SCHOOL.phone ? ' · फ़ोन: ' + esc(SCHOOL.phone) : ''}</small></div></div>
       <div class="rt">प्रगति पत्र (रिपोर्ट कार्ड) · सत्र ${esc(k)}</div><div class="rb">
       <div class="ri">${ph ? `<img class="ph" src="${ph}" alt="">` : '<div class="ph">फ़ोटो</div>'}<table>${info.map(([a, b]) => `<tr><td class="k">${a}</td><td class="v">${esc(b || '—')}</td></tr>`).join('')}</table></div>
       ${calc.length ? `<table class="mt"><tr><th style="text-align:start">विषय</th>${calc.map(x => `<th>${esc(x.e.name)}<small>${fd(x.e.date)}</small></th>`).join('')}</tr>${subs.map(sn => `<tr><td>${esc(sn)}</td>${calc.map(x => cell(x, sn)).join('')}</tr>`).join('')}
@@ -750,14 +887,13 @@
         <div class="bx"><h4>व्यक्तित्व और व्यवहार</h4><table class="ql">${QUAL.map(q => `<tr><td>${q}</td><td>${esc(note.q[q] || '—')}</td></tr>`).join('')}</table></div></div>
       <div class="bx"><h4>शिक्षक की टिप्पणी</h4><div class="rm">${esc(remark) || '&nbsp;'}</div></div>
       ${res}<div class="gs">ग्रेड: A+ (90% से ऊपर) · A (75–89) · B (60–74) · C (45–59) · D (33–44) · E (33 से कम) · हर विषय में 33% पर पास</div>
-      <div class="rs"><span>कक्षा अध्यापक</span><span>अभिभावक</span><span>प्रधानाचार्य</span></div></div></div>`;
+      <div class="rs">${sig('कक्षा अध्यापक', 't')}<span>अभिभावक</span>${sig('प्रधानाचार्य', 'p')}</div></div></div>`;
   }
   async function printReports(list) {
-    if (!list.length) { toast('इस कक्षा में कोई छात्र नहीं।'); return; }
-    toast('रिपोर्ट कार्ड तैयार हो रहे हैं…'); const A = await attOf(list); const pages = [];
-    for (const s of list) pages.push(reportHTML(s, await photoUrl(s.id), A[s.id]));
-    printHTML(RC_CSS + pages.join(''), list.length === 1 ? 'रिपोर्ट कार्ड ' + list[0].name : 'रिपोर्ट कार्ड ' + list[0].cls);
+    if (!list.length || !list[0]) { toast('इस कक्षा में कोई छात्र नहीं।'); return; }
+    printWith(async () => { toast('रिपोर्ट कार्ड तैयार हो रहे हैं…'); const A = await attOf(list); const pages = []; for (const s of list) pages.push(reportHTML(s, await photoUrl(s.id), A[s.id])); return RC_CSS + pages.join(''); }, list.length === 1 ? 'रिपोर्ट कार्ड ' + list[0].name : 'रिपोर्ट कार्ड ' + list[0].cls, { theme: true });
   }
+
 
   /* ================= events ================= */
   $('#app').addEventListener('click', async e => {
@@ -775,11 +911,13 @@
       case 'reload': Object.keys(localStorage).filter(k => k.startsWith('msvm.p.')).forEach(k => ls.del(k)); location.reload(); return;
       case 'promote': return promoteForm();
       case 'certNew': return certForm(t.dataset.t);
+      case 'sigDraw': return sigDraw(id);
+      case 'sigDel': return confirmBox(SIG_KEYS[id] + ' हटेंगे।', async () => { await pDelRaw('sign/' + id + '.png'); delete SIG[id]; if (DB.sig) delete DB.sig[id]; save('students.json'); draw(); });
       case 'certTop': return certsFromExam('top');
       case 'certPass': return certsFromExam('pass');
       case 'certTopEx': return certsFromExam('top');
       case 'certRe': { const c = certLog().find(x => x.id === id); if (c) printCerts([c]); return; }
-      case 'certDel': { const c = certLog().find(x => x.id === id); return confirmBox(`प्रमाण-पत्र ${c.no} (${c.snap.name}) सूची से हटेगा।`, () => { DB.certs = certLog().filter(x => x.id !== id); save('students.json'); draw(); }); }
+      case 'certDel': { const c = certLog().find(x => x.id === id); return confirmBox(`प्रमाण-पत्र ${c.no} (${c.snap.name}) सूची से हटेगा${c.vPub ? ' और QR से जाँचने पर "नहीं मिला" दिखेगा' : ''}।`, async () => { if (c.vPub) { try { await pushVerify([], [c.vc]); } catch (e) { toast('वेबसाइट से नहीं हटा (इंटरनेट?)। फिर कोशिश करें।', 6000); return; } } DB.certs = certLog().filter(x => x.id !== id); save('students.json'); draw(); }); }
       case 'rcNote': return rcNoteForm(id);
       case 'rcOne': return printReports([DB.students[id]]);
       case 'rcAll': return printReports(stuList(ui.rcCls || classes()[0], 'active'));
@@ -811,8 +949,8 @@
         if (bad) { toast('कुछ अंक पूर्णांक से ज़्यादा या शून्य से कम हैं।'); return; }
         save('exams.json'); toast(ex.published ? 'अंक सेव हुए। वेबसाइट पर बदलने के लिए "परिणाम अपडेट करें" दबाएँ।' : 'अंक सेव हुए।'); draw(); return;
       }
-      case 'ms': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const r = rows.find(x => x.s.id === id); return printHTML(docHead() + marksheetHTML(ex, r, tot), 'अंकपत्र ' + r.s.name); }
-      case 'msAll': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const f = rows.filter(r => r.filled); if (!f.length) { toast('पहले अंक भरें।'); return; } return printHTML(docHead() + f.map(r => marksheetHTML(ex, r, tot)).join('<div style="page-break-after:always"></div>'), 'अंकपत्र ' + ex.name); }
+      case 'ms': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const r = rows.find(x => x.s.id === id); return printWith(() => docHead() + marksheetHTML(ex, r, tot), 'अंकपत्र ' + r.s.name); }
+      case 'msAll': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const f = rows.filter(r => r.filled); if (!f.length) { toast('पहले अंक भरें।'); return; } return printWith(() => docHead() + f.map(r => marksheetHTML(ex, r, tot)).join('<div style="page-break-after:always"></div>'), 'अंकपत्र ' + ex.name); }
       case 'pubRes': { const ex = EX.exams[ui.exam]; t.disabled = true; t.textContent = 'प्रकाशित हो रहा है…'; try { const miss = await publishResult(ex); toast('परिणाम वेबसाइट पर भेज दिया। 1–3 मिनट में दिखेगा।' + (miss ? ` (${miss} बच्चों का रोल नंबर नहीं है, उनका परिणाम नहीं दिखेगा)` : ''), 6000); } catch (err) { toast(err.message, 6000); } draw(); return; }
       case 'unpubRes': { const ex = EX.exams[ui.exam]; return confirmBox('यह परिणाम वेबसाइट से हटेगा।', async () => { try { await unpublish(ex); toast('वेबसाइट से हटा दिया।'); } catch (err) { toast(err.message, 6000); } draw(); }); }
       case 'stNew': return staffForm();
@@ -833,6 +971,8 @@
     const map = { fCls: 'cls', fSt: 'st', feeCls: 'feeCls', attDate: 'attDate', attCls: 'attCls', repMonth: 'repMonth', repCls: 'repCls', accMonth: 'accMonth', rcCls: 'rcCls' };
     if (!map[id]) return; ui[map[id]] = v; if (id === 'attCls') ui.repCls = v; draw();
   });
+  $('#app').addEventListener('change', e => { if (e.target.id === 'qrOn') { DB.qrOff = !e.target.checked; save('students.json'); toast(e.target.checked ? 'QR कोड चालू।' : 'QR कोड बंद।'); } });
+  $('#app').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.sigfile; if (!k) return; const f = e.target.files[0]; e.target.value = ''; if (f) sigFile(k, f); });
   $('#app').addEventListener('submit', e => {
     if (e.target.id !== 'setForm') return; e.preventDefault(); const f = e.target;
     const cls = f.cls.value.split(/[,،]/).map(x => x.trim()).filter(Boolean);

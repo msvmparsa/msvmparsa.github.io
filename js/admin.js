@@ -418,6 +418,7 @@
     D.custom = []; D.sections = D.sections.filter(x => !/^c-/.test(x.id));
     HW.items = []; delete HW.demo; delete D.test; delete D.demo;
     if (RES && (RES.exams || []).length) { dropResults = RES.exams.map(x => x.id); RES.exams = []; }
+    extraFiles = [{ path: 'data/verify.json', content: '{"v":1,"items":{}}\n' }];
     saveDraft(); draw();
     afterPub = () => { ls.set('msvm.job', 'wipe'); openEd(`<h2 style="margin:0">वेबसाइट का डेटा हट गया ✓</h2><p style="margin:0">अब छात्र प्रबंधन का डेटा हटाने के लिए वह पेज खुल रहा है…</p>`, () => {}); setTimeout(() => location.href = 'manage.html#sum', 1500); };
     publish();

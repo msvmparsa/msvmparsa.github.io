@@ -27,7 +27,7 @@ window.M = (function () {
       return o.u;
     } catch (e) { return null; }
   }
-  function sessSet(u) { try { localStorage.setItem('msvm.session', JSON.stringify({ u, exp: Date.now() + SESS_DAYS * 864e5 })); } catch (e) {} }
+  function sessSet(u) { try { localStorage.setItem('msvm.session', JSON.stringify({ u, exp: Date.now() + SESS_DAYS * 864e5 })); sessionStorage.setItem('msvm.admin', u); } catch (e) {} }
   function sessDel() { try { localStorage.removeItem('msvm.session'); sessionStorage.removeItem('msvm.admin'); } catch (e) {} }
   /* एडमिन सूची: इंटरनेट/GitHub में दिक्कत हो तो पिछली सूची से काम चलता है — लॉग-आउट नहीं होता */
   async function loadAdminList() {
@@ -228,7 +228,7 @@ window.M = (function () {
 
   /* ---------------- photo editor: zoom, left↔right, up↕down, drag ---------------- */
   // CROP presets: aspect (width/height), round frame, output width in px
-  const CROP = { round: [1, true, 400], logo: [1, true, 300], hero: [3, false, 1800], about: [1.6, false, 960], gallery: [4 / 3, false, 1400], custom: [4 / 3, false, 1400], id: [5 / 6, false, 300] };
+  const CROP = { round: [1, true, 400], logo: [1, true, 300], hero: [3, false, 1800], about: [1.6, false, 960], gallery: [4 / 3, false, 1400], custom: [4 / 3, false, 1400], id: [5 / 6, false, 300], sign: [3, false, 1200], seal: [1, false, 700] };
   function loadImg(src) { return new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('यह फ़ोटो खुल नहीं रही। JPG या PNG फ़ोटो चुनें।')); im.src = src; }); }
   function photoEditor(src, kind, title) {
     const [aspect, round, outW] = CROP[kind] || CROP.gallery;
