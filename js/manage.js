@@ -710,8 +710,7 @@
   }
   function sigFile(k, file) {
     const rd = new FileReader(); rd.onload = async () => {
-      const flat = await new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); ok(c.toDataURL('image/jpeg', .95)); }; im.onerror = () => ok(rd.result); im.src = rd.result; }); // पारदर्शी PNG को सफ़ेद पर
-      const r = await M.photoEditor(flat, k === 'seal' ? 'seal' : 'sign', k === 'seal' ? 'मुहर को बीच में रखें' : 'हस्ताक्षर को फ़्रेम में रखें'); if (!r) return;
+      const r = await M.photoEditor(rd.result, k === 'seal' ? 'seal' : 'sign', k === 'seal' ? 'मुहर को बीच में रखें' : 'हस्ताक्षर को फ़्रेम में रखें'); if (!r) return;
       try { saveSig(k, await inkPNG(r.url, k === 'seal' ? 420 : 260)); } catch (e) { toast(e.message); }
     }; rd.readAsDataURL(file);
   }
