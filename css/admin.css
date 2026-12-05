@@ -178,3 +178,4 @@ dialog.pe{width:min(520px,96vw)}
 .pw-wrap input{width:100%;margin-top:0!important;padding-right:52px}
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--soft);cursor:pointer;display:grid;place-items:center;border-radius:8px}
 .pw-eye:hover{color:var(--p);background:var(--sky)}
+.tiles.sm{grid-template-columns:repeat(auto-fit,minmax(min(46%,170px),1fr));gap:10px}.tiles.sm .tile{padding:14px 10px;font-size:16px;border-radius:14px}.tiles.sm .tile svg{width:30px;height:30px}.tiles.sm .tile small{font-size:12px}
