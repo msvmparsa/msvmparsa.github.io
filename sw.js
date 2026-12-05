@@ -1,6 +1,6 @@
 // वेबसाइट को फ़ोन में ऐप की तरह और कमज़ोर इंटरनेट में भी चलाने के लिए।
 // पेज और data/*.json हमेशा पहले इंटरनेट से लिए जाते हैं, ताकि नई सूचनाएँ तुरंत दिखें।
-const VERSION = 'msvm-v4';
+const VERSION = 'msvm-v5';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/site.js', 'images/logo.png', 'images/hero.jpg', 'images/icons/icon-192.png', 'images/icons/avatar.svg'];
 
 self.addEventListener('install', e => {
