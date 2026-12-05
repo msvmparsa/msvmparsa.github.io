@@ -451,6 +451,21 @@ window.M = (function () {
     return box;
   }
 
+
+  /* ---------------- 👁 show / hide password ---------------- */
+  const EYE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.2M6.2 6.2C3.6 8 2 12 2 12s3.5 7 10 7a9.6 9.6 0 004.7-1.2M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
+  function addEyes(root) {
+    (root || document).querySelectorAll('input[type=password]:not([data-eye])').forEach(inp => {
+      inp.dataset.eye = '1'; inp.dataset.noHi = '';
+      const w = document.createElement('span'); w.className = 'pw-wrap'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.setAttribute('aria-label', 'पासवर्ड दिखाएँ'); b.innerHTML = EYE;
+      b.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'पासवर्ड छिपाएँ' : 'पासवर्ड दिखाएँ'); inp.focus(); });
+      w.appendChild(b);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => { addEyes(); new MutationObserver(() => addEyes()).observe(document.body, { childList: true, subtree: true }); });
+
   /* ---------------- images ---------------- */
   function readImage(file, max, square) {
     return new Promise((ok, bad) => {
