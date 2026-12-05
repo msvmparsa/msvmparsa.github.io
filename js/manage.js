@@ -18,7 +18,7 @@
   let me = null, SCHOOL = { name: 'माँ सरस्वती विद्या मंदिर', place: 'परसा सरुआ चौक', phone: '', logo: '' };
   let DB, STAFF, ACC, EX; const ATT = {}; const PHOTO = {};
   let tab = 'sum';
-  const ui = { q: '', fq: '', sq: '', cls: '', st: 'active', feeCls: '', attDate: td(), attCls: '', draft: null, repMonth: td().slice(0, 7), repCls: '', exam: null, accMonth: td().slice(0, 7) };
+  const ui = { rcCls: '', q: '', fq: '', sq: '', cls: '', st: 'active', feeCls: '', attDate: td(), attCls: '', draft: null, repMonth: td().slice(0, 7), repCls: '', exam: null, accMonth: td().slice(0, 7) };
 
   /* ---------------- helpers ---------------- */
   const classes = () => DB.classes && DB.classes.length ? DB.classes : DEF_CLASSES;
@@ -84,7 +84,7 @@
   })();
 
   /* ---------------- shell ---------------- */
-  const TABS = ['sum', 'stu', 'fee', 'att', 'exam', 'staff', 'acc', 'rep', 'set'];
+  const TABS = ['sum', 'stu', 'fee', 'att', 'exam', 'cert', 'staff', 'acc', 'rep', 'set'];
   let shellOn = false;
   function draw() {
     if (!shellOn) {
@@ -96,7 +96,7 @@
       const t = location.hash.slice(1); tab = TABS.includes(t) ? t : 'sum';
     }
     M.markShell('manage', tab);
-    $('#view').innerHTML = ({ sum: vSum, stu: vStu, fee: vFee, att: vAtt, exam: vExam, staff: vStaff, acc: vAcc, rep: vRep, set: vSet })[tab]();
+    $('#view').innerHTML = ({ sum: vSum, stu: vStu, fee: vFee, att: vAtt, exam: vExam, cert: vCert, staff: vStaff, acc: vAcc, rep: vRep, set: vSet })[tab]();
   }
 
   /* ======= GitHub टैब के "सारा टेस्ट डेटा जोड़ें / सारा डेटा हटाएँ" का दूसरा हिस्सा ======= */
@@ -114,7 +114,7 @@
     download('msvm-backup-' + td() + '.json', JSON.stringify({ website: site, students: DB, staff: STAFF, accounts: ACC, exams: EX, attendance: attData }, null, 1), 'application/json');
     ls.del('msvm.siteBak');
     // 2) हटाना (छात्रों की फ़ोटो नहीं हटतीं)
-    DB.students = {}; DB.rc = 0; STAFF.staff = {}; ACC.items = []; EX.exams = {};
+    DB.students = {}; DB.rc = 0; DB.certs = []; DB.certNo = 0; STAFF.staff = {}; ACC.items = []; EX.exams = {};
     ['students.json', 'staff.json', 'accounts.json', 'exams.json'].forEach(save);
     for (const f of attFiles) { await pDelRaw(f); delete PS.files[f]; ls.del('msvm.p.' + f); }
     Object.keys(ATT).forEach(k => delete ATT[k]); await att(td().slice(0, 7));
@@ -277,7 +277,7 @@
         <tr><td><b>कुल देय</b></td><td class="n"><b>${rs(f.payable)}</b></td></tr><tr><td>कुल जमा</td><td class="n paid">− ${rs(f.paid)}</td></tr><tr><td><b>बकाया</b></td><td class="n ${f.due > 0 ? 'due' : 'paid'}"><b>${f.due >= 0 ? rs(f.due) : 'अग्रिम ' + rs(-f.due)}</b></td></tr></tbody></table>
       ${(s.pay || []).length ? `<table class="tbl"><tbody>${s.pay.slice().sort((a, b) => b.d.localeCompare(a.d)).map(p => `<tr><td>${fd(p.d)}<br><small style="color:var(--soft)">${esc(p.rc)} · ${esc(p.type)}</small></td><td class="n paid">${rs(p.amt)}</td><td class="n"><button type="button" class="btn btn-line btn-sm" data-x="rc" data-p="${esc(p.id)}">रसीद</button> <button type="button" class="btn btn-x btn-sm" data-x="delpay" data-p="${esc(p.id)}" aria-label="रसीद रद्द करें">×</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty" style="margin:0">अभी कोई फीस जमा नहीं।</p>'}
       <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-red" data-x="pay">फीस जमा</button><button type="button" class="btn btn-line" data-x="extra">अन्य शुल्क</button>${f.due > 0 && s.mob ? '<button type="button" class="btn btn-line" data-x="remind">बकाया याद दिलाएँ</button>' : ''}<button type="button" class="btn btn-line" data-x="edit">बदलें</button></div>
-      <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-line btn-sm" data-x="id">ID कार्ड</button><button type="button" class="btn btn-line btn-sm" data-x="bona">प्रमाण-पत्र</button><button type="button" class="btn btn-line btn-sm" data-x="tc">TC</button>${s.status === 'left' ? '<button type="button" class="btn btn-line btn-sm" data-x="back">फिर से दाख़िला</button>' : '<button type="button" class="btn btn-line btn-sm" data-x="left">विद्यालय छोड़ा</button>'}<button type="button" class="btn btn-x btn-sm" data-x="del">हटाएँ</button><button type="button" class="btn btn-line btn-sm" data-x="close">बंद करें</button></div>`,
+      <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-line btn-sm" data-x="id">ID कार्ड</button><button type="button" class="btn btn-line btn-sm" data-x="cert">सम्मान प्रमाण-पत्र</button><button type="button" class="btn btn-line btn-sm" data-x="rcard">रिपोर्ट कार्ड</button><button type="button" class="btn btn-line btn-sm" data-x="bona">अध्ययन प्रमाण-पत्र</button><button type="button" class="btn btn-line btn-sm" data-x="tc">TC</button>${s.status === 'left' ? '<button type="button" class="btn btn-line btn-sm" data-x="back">फिर से दाख़िला</button>' : '<button type="button" class="btn btn-line btn-sm" data-x="left">विद्यालय छोड़ा</button>'}<button type="button" class="btn btn-x btn-sm" data-x="del">हटाएँ</button><button type="button" class="btn btn-line btn-sm" data-x="close">बंद करें</button></div>`,
       (a, el) => {
         if (a === 'close') return closeEd();
         if (a === 'pay') return payForm(id);
@@ -287,6 +287,8 @@
         if (a === 'remind') { window.open(wa(s.mob, `नमस्ते, ${SCHOOL.name} की ओर से सूचना: ${s.name} (${s.cls}) की फीस ${rs(f.due)} बाकी है। कृपया जल्द जमा करें। धन्यवाद।`), '_blank', 'noopener'); return; }
         if (a === 'id') return printIds([s]);
         if (a === 'bona') return bonafide(s);
+        if (a === 'cert') return certForm('merit', s.id);
+        if (a === 'rcard') { closeEd(); return printReports([s]); }
         if (a === 'tc') return tcForm(s);
         if (a === 'delpay') { const p = s.pay.find(x => x.id === el.dataset.p); return confirmBox(`रसीद ${p.rc} (${rs(p.amt)}) रद्द की जाएगी।`, () => { s.pay = s.pay.filter(x => x.id !== p.id); save('students.json'); draw(); stuView(id); }, 'हाँ, रद्द करें'); }
         if (a === 'left') return openEd(`<h2 style="margin:0">विद्यालय छोड़ा — ${esc(s.name)}</h2><p style="margin:0">इस तारीख के बाद की मासिक फीस नहीं जुड़ेगी। पुराना बकाया दिखता रहेगा।</p><label>छोड़ने की तिथि<input type="date" name="left" value="${td()}"></label><div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-blue">सेव करें</button></div>`, b => { if (b === 'cancel') return stuView(id); if (b !== 'save') return; s.status = 'left'; s.left = fv('left') || td(); save('students.json'); draw(); stuView(id); });
@@ -403,7 +405,7 @@
       return `<section class="card"><div class="cardhead"><h2 style="margin:0">${esc(e.name)} <span class="badge">${esc(e.cls)}</span></h2><div class="btnrow" style="margin:0"><button class="btn btn-line btn-sm" data-do="exBack">← सभी परीक्षाएँ</button><button class="btn btn-line btn-sm" data-do="exEdit" data-id="${esc(e.id)}">बदलें</button></div></div>
         <p class="help">${fd(e.date)} · पूर्णांक ${tot} · हर विषय में 33% पर पास · ${filled.length}/${rows.length} के अंक भरे${filled.length ? ` · पास ${passN}, फेल ${filled.length - passN}` : ''}</p>
         ${rows.length ? `<div class="scroll"><table class="tbl" id="mk"><thead><tr><th>रोल</th><th>नाम</th>${e.subs.map(s => `<th class="n">${esc(s.n)}<br><small>/${esc(s.max)}</small></th>`).join('')}<th class="n">कुल</th><th class="n">%</th><th class="n">ग्रेड</th><th class="n">स्थान</th><th></th></tr></thead><tbody>${rows.map(r => `<tr data-sid="${esc(r.s.id)}"><td>${esc(r.s.roll)}</td><td style="white-space:nowrap">${esc(r.s.name)}</td>${e.subs.map((sb, i) => `<td class="n"><input class="mk" type="number" inputmode="numeric" min="0" max="${esc(sb.max)}" data-i="${i}" value="${esc(r.m[i] ?? '')}" aria-label="${esc(r.s.name)} ${esc(sb.n)}"></td>`).join('')}<td class="n"><b>${r.filled ? r.sum : '—'}</b></td><td class="n">${r.filled ? r.pct : '—'}</td><td class="n ${r.filled && !r.pass ? 'due' : ''}">${r.grade || '—'}</td><td class="n">${r.rank || '—'}</td><td>${r.filled ? `<button class="btn btn-line btn-sm" data-do="ms" data-id="${esc(r.s.id)}">अंकपत्र</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
-        <div class="stickybar"><button class="btn btn-blue" data-do="saveMk">अंक सेव करें</button><button class="btn btn-line" data-do="msAll">सभी अंकपत्र प्रिंट</button>${e.published ? `<button class="btn btn-line" data-do="pubRes">वेबसाइट पर परिणाम अपडेट करें</button><button class="btn btn-x" data-do="unpubRes">वेबसाइट से हटाएँ</button>` : `<button class="btn btn-red" data-do="pubRes">वेबसाइट पर परिणाम प्रकाशित करें</button>`}</div>
+        <div class="stickybar"><button class="btn btn-blue" data-do="saveMk">अंक सेव करें</button><button class="btn btn-line" data-do="msAll">सभी अंकपत्र प्रिंट</button><button class="btn btn-line" data-do="certTopEx">टॉप 3 प्रमाण-पत्र</button>${e.published ? `<button class="btn btn-line" data-do="pubRes">वेबसाइट पर परिणाम अपडेट करें</button><button class="btn btn-x" data-do="unpubRes">वेबसाइट से हटाएँ</button>` : `<button class="btn btn-red" data-do="pubRes">वेबसाइट पर परिणाम प्रकाशित करें</button>`}</div>
         <p class="help">${e.published ? '✓ यह परिणाम वेबसाइट पर है — अभिभावक रोल नंबर डालकर देख सकते हैं।' : 'प्रकाशित करने पर अभिभावक वेबसाइट पर रोल नंबर डालकर अपने बच्चे का परिणाम देख सकेंगे (नाम, पिता का नाम और अंक दिखेंगे)।'}</p>` : '<p class="empty">इस कक्षा में कोई छात्र नहीं है।</p>'}</section>`;
     }
     const ex = Object.values(EX.exams).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -550,6 +552,186 @@
       <div class="sign"><span>कक्षा अध्यापक</span><span>प्रधानाचार्य</span></div></div>`;
   }
 
+  /* ================= प्रमाण-पत्र और रिपोर्ट कार्ड ================= */
+  const CT = {
+    merit: { t: 'योग्यता प्रमाण-पत्र', en: 'Certificate of Merit', ev: 'परीक्षा का नाम', def: () => 'वार्षिक परीक्षा ' + sessionLabel(), rank: 1, pct: 1, k: 'k1', d: 'परीक्षा में 1st, 2nd, 3rd' },
+    sport: { t: 'खेल-कूद प्रमाण-पत्र', en: 'Certificate of Achievement · Sports', ev: 'खेल का नाम', def: () => '100 मीटर दौड़ — वार्षिक खेल-कूद ' + sessionLabel(), rank: 1, k: 'k2', d: 'दौड़, कबड्डी, खो-खो…' },
+    comp: { t: 'प्रतियोगिता प्रमाण-पत्र', en: 'Certificate of Achievement', ev: 'प्रतियोगिता का नाम', def: () => 'चित्रकला प्रतियोगिता', rank: 1, k: 'k3', d: 'निबंध, चित्रकला, गायन…' },
+    pass: { t: 'उत्तीर्ण प्रमाण-पत्र', en: 'Certificate of Promotion', ev: 'परीक्षा का नाम', def: () => 'वार्षिक परीक्षा', pct: 1, k: 'k4', d: 'पास होकर अगली कक्षा' },
+    att: { t: 'उपस्थिति प्रमाण-पत्र', en: 'Certificate of Full Attendance', ev: 'अवधि', def: () => 'सत्र ' + sessionLabel(), k: 'k1', d: '100% हाज़िरी' },
+    part: { t: 'सहभागिता प्रमाण-पत्र', en: 'Certificate of Participation', ev: 'कार्यक्रम का नाम', def: () => 'स्वतंत्रता दिवस समारोह', k: 'k2', d: 'कार्यक्रम में भाग लिया' }
+  };
+  const RANKS = ['प्रथम', 'द्वितीय', 'तृतीय', 'सांत्वना', 'विशेष पुरस्कार'];
+  const MEDAL = { 'प्रथम': ['#fff3b0', '#e0b52b', '#9c740a', '#5a4000'], 'द्वितीय': ['#ffffff', '#c3cad3', '#7c8692', '#2f3640'], 'तृतीय': ['#ffe0c2', '#cd8a4b', '#8a5022', '#4a2608'] };
+  const DEF_MEDAL = ['#fff3b0', '#e0b52b', '#9c740a', '#5a4000'];
+  const nextCls = c => { const l = classes(); const i = l.indexOf(c); return i >= 0 && i < l.length - 1 ? l[i + 1] : ''; };
+  const clsName = c => /^कक्षा/.test(c) ? c : 'कक्षा ' + c;
+  const certLog = () => (DB.certs = DB.certs || []);
+  const ICON = { merit: 'M12 15a6 6 0 100-12 6 6 0 000 12zM8.5 14L7 22l5-3 5 3-1.5-8', sport: 'M13 4a2 2 0 100-4M6 21l3-6 3 2v5M9 15l1-6 4 3 3 1M10 9L7 10l-2 3', comp: 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z', pass: 'M4 12l5 5L20 6', att: 'M5 4h14v17H5zM9 2v4M15 2v4M9 13l2 2 4-4', part: 'M7 11a4 4 0 100-8 4 4 0 000 8zM17 11a4 4 0 100-8 4 4 0 000 8zM1 21c0-4 3-6 6-6s6 2 6 6M11 21c0-4 3-6 6-6s6 2 6 6' };
+  const svgI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+  const autoRemark = g => ({ 'A+': 'उत्कृष्ट प्रदर्शन! इसी तरह मेहनत करते रहें।', A: 'बहुत अच्छा प्रदर्शन। लगन बनाए रखें।', B: 'अच्छा प्रदर्शन, थोड़ी और मेहनत से बेहतर होगा।', C: 'संतोषजनक। पढ़ाई पर अधिक ध्यान दें।', D: 'नियमित अभ्यास की आवश्यकता है।', E: 'अधिक मेहनत और नियमित अभ्यास आवश्यक है।' })[g] || '';
+  const QUAL = ['व्यवहार', 'अनुशासन', 'सफ़ाई', 'खेल-कूद', 'नियमितता'];
+  const clsExams = c => Object.values(EX.exams).filter(e => e.cls === c && (e.date || '') >= sessionStart()).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  function vCert() {
+    const exams = Object.values(EX.exams).filter(e => (e.date || '') >= sessionStart()).sort((a, b) => classes().indexOf(a.cls) - classes().indexOf(b.cls) || (b.date || '').localeCompare(a.date || ''));
+    const rcCls = ui.rcCls || classes()[0]; const list = stuList(rcCls, 'active'); const ce = clsExams(rcCls); const last = ce[ce.length - 1]; const lc = last ? examCalc(last) : null;
+    const log = certLog();
+    return `<section class="card"><h2 style="margin-top:0">प्रमाण-पत्र बनाएँ</h2><p class="help" style="margin-top:0">प्रकार चुनें, बच्चे का नाम खोजें, फिर प्रिंट करें। सुंदर रंगीन A4 (आड़ा) प्रमाण-पत्र बनेगा। प्रिंट विंडो में <b>Save as PDF</b> चुनकर WhatsApp पर भी भेज सकते हैं।</p>
+      <div class="tiles sm">${Object.entries(CT).map(([k, c]) => `<button class="tile ${c.k}" data-do="certNew" data-t="${k}">${svgI(ICON[k])}${c.t.replace(' प्रमाण-पत्र', '')}<small>${c.d}</small></button>`).join('')}</div></section>
+      <section class="card"><h2 style="margin-top:0">परीक्षा के परिणाम से एक साथ</h2><p class="help" style="margin-top:0">परीक्षा चुनें — हर बच्चे का नाम, स्थान और प्रतिशत अपने-आप भर जाएगा।</p>
+      ${exams.length ? `<label style="max-width:420px;display:block">परीक्षा<select id="certEx">${exams.map(e => `<option value="${esc(e.id)}">${esc(e.cls)} — ${esc(e.name)}</option>`).join('')}</select></label><div class="btnrow"><button class="btn btn-red" data-do="certTop">टॉप 3 के योग्यता प्रमाण-पत्र</button><button class="btn btn-line" data-do="certPass">सभी उत्तीर्ण बच्चों के प्रमाण-पत्र</button></div>` : '<p class="empty" style="margin:0">इस सत्र की कोई परीक्षा नहीं बनी। पहले "परीक्षा और परिणाम" में परीक्षा बनाकर अंक भरें।</p>'}</section>
+      <section class="card"><div class="cardhead"><h2 style="margin:0">रिपोर्ट कार्ड (प्रगति पत्र)</h2><div class="btnrow" style="margin:0"><select id="rcCls" style="width:auto">${clsOpts(rcCls)}</select><button class="btn btn-blue" data-do="rcAll">पूरी कक्षा के रिपोर्ट कार्ड</button></div></div>
+      <p class="help">${ce.length ? `इसमें जुड़ेंगी: <b>${ce.map(e => esc(e.name)).join(', ')}</b> + पूरे सत्र की हाज़िरी।` : 'इस कक्षा की इस सत्र में कोई परीक्षा नहीं बनी, सिर्फ़ हाज़िरी आएगी।'} टिप्पणी न लिखें तो ग्रेड के हिसाब से अपने-आप लिख जाएगी।</p>
+      ${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>रोल</th><th>नाम</th><th class="n">${last ? esc(last.name) + ' %' : '%'}</th><th>टिप्पणी</th><th></th></tr></thead><tbody>${list.map(s => { const r = lc && lc.rows.find(x => x.s.id === s.id); const note = (s.rcard || {})[sessionLabel()]; return `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b>${s.nameEn ? `<span class="nm-en">${esc(s.nameEn)}</span>` : ''}</td><td class="n">${r && r.filled ? r.pct + '% · ' + esc(r.grade) : '—'}</td><td>${note && note.r ? '<span class="paid">✓ लिखी</span>' : '<span style="color:var(--soft)">अपने-आप</span>'}</td><td class="n" style="white-space:nowrap"><button class="btn btn-line btn-sm" data-do="rcNote" data-id="${esc(s.id)}">टिप्पणी</button> <button class="btn btn-blue btn-sm" data-do="rcOne" data-id="${esc(s.id)}">रिपोर्ट कार्ड</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">इस कक्षा में कोई छात्र नहीं।</p>'}</section>
+      <section class="card"><h2 style="margin-top:0">जारी किए गए प्रमाण-पत्र</h2>${log.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>क्रमांक</th><th>तारीख</th><th>नाम</th><th>प्रकार</th><th>विवरण</th><th></th></tr></thead><tbody>${log.slice(0, 60).map(c => `<tr><td>${esc(c.no)}</td><td>${fd(c.date)}</td><td><b>${esc(c.snap.name)}</b> <small style="color:var(--soft)">${esc(c.snap.cls)}</small></td><td>${esc((CT[c.type] || CT.part).t.replace(' प्रमाण-पत्र', ''))}</td><td>${c.rank ? `<span class="badge">${esc(c.rank)}</span> ` : ''}${esc(c.event)}</td><td class="n" style="white-space:nowrap"><button class="btn btn-line btn-sm" data-do="certRe" data-id="${esc(c.id)}">फिर से प्रिंट</button> <button class="btn btn-x btn-sm" data-do="certDel" data-id="${esc(c.id)}" aria-label="हटाएँ">×</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty" style="margin:0">अभी कोई प्रमाण-पत्र नहीं बना।</p>'}</section>`;
+  }
+
+  function certForm(type, sid) {
+    type = CT[type] ? type : 'merit';
+    const opts = classes().map(c => { const l = stuList(c, 'active'); return l.length ? `<optgroup label="${esc(c)}">${l.map(s => `<option value="${esc(s.id)}" ${s.id === sid ? 'selected' : ''}>${esc(s.name)}${s.father ? ' (पिता: ' + esc(s.father) + ')' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
+    if (!opts) { toast('पहले छात्र जोड़ें।'); return; }
+    openEd(`<h2 style="margin:0">नया प्रमाण-पत्र</h2>
+      <label>प्रकार<select name="type" id="cType">${Object.entries(CT).map(([k, c]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${c.t}</option>`).join('')}</select></label>
+      <label>बच्चे का नाम खोजें (हिंदी या English)<input id="pFind" autocomplete="off" placeholder="जैसे: siya / सिया"></label>
+      <label>छात्र<select name="sid" id="cSid">${opts}</select></label>
+      <div class="grid2"><label id="cRankL">स्थान<select name="rank">${RANKS.map(r => `<option>${r}</option>`).join('')}</select></label><label id="cPctL">प्रतिशत (चाहें तो)<input name="pct" inputmode="decimal" placeholder="92.5"></label></div>
+      <label><span id="cEvL">${CT[type].ev}</span><input name="event" id="cEv" value="${esc(CT[type].def())}"></label>
+      <div class="grid2"><label>तारीख<input type="date" name="date" value="${td()}"></label><label>एक और पंक्ति (चाहें तो)<input name="note" placeholder="जैसे: जिला स्तर पर चयनित"></label></div>
+      <div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-red">प्रिंट करें</button></div>`,
+      a => {
+        if (a === 'cancel') return closeEd(); if (a !== 'save') return;
+        const s = DB.students[fv('sid')]; if (!s) return; const t = fv('type'); const C = CT[t];
+        const pct = C.pct ? fv('pct').replace(/[^\d.]/g, '') : '';
+        const c = makeCert(t, s, { rank: C.rank ? fv('rank') : '', event: fv('event') || C.def(), pct, date: fv('date') || td(), note: fv('note') });
+        save('students.json'); closeEd(); draw(); printCerts([c]);
+      });
+    let touched = false; const ev = $('#cEv'), ty = $('#cType');
+    ev.addEventListener('input', () => touched = true);
+    const sync = () => { const C = CT[ty.value]; $('#cRankL').style.display = C.rank ? '' : 'none'; $('#cPctL').style.display = C.pct ? '' : 'none'; $('#cEvL').textContent = C.ev; if (!touched) ev.value = C.def(); };
+    ty.addEventListener('change', sync); sync();
+    $('#pFind').addEventListener('input', e => { const q = e.target.value.trim(); const sel = $('#cSid'); const m = [...sel.options].find(o => DB.students[o.value] && nameMatch(q, [DB.students[o.value].name, DB.students[o.value].nameEn, DB.students[o.value].father, DB.students[o.value].fatherEn])); if (q && m) sel.value = m.value; });
+  }
+  function makeCert(type, s, o) {
+    const log = certLog();
+    const same = log.find(c => c.type === type && c.sid === s.id && c.event === o.event && c.rank === (o.rank || ''));
+    if (same) { Object.assign(same, { pct: o.pct, date: o.date, note: o.note || same.note || '' }); return same; }
+    DB.certNo = (+DB.certNo || 0) + 1;
+    const c = { id: uid(), no: sessionLabel() + '/' + String(DB.certNo).padStart(3, '0'), type, sid: s.id, snap: { name: s.name, father: s.father || '', cls: s.cls, sex: s.sex }, rank: o.rank || '', event: o.event, pct: o.pct || '', date: o.date || td(), note: o.note || '', session: sessionLabel(), by: me.name || me.u };
+    log.unshift(c); return c;
+  }
+  function certsFromExam(kind) {
+    const e = EX.exams[($('#certEx') || {}).value || ui.exam]; if (!e) { toast('पहले परीक्षा चुनें।'); return; }
+    const { rows } = examCalc(e); const ev = e.name + ' ' + sessionLabel();
+    const pick = kind === 'top' ? rows.filter(r => r.filled && r.rank <= 3).sort((a, b) => a.rank - b.rank) : rows.filter(r => r.pass);
+    if (!pick.length) { toast(kind === 'top' ? 'इस परीक्षा में अभी अंक नहीं भरे।' : 'इस परीक्षा में कोई उत्तीर्ण बच्चा नहीं मिला।'); return; }
+    const list = pick.map(r => makeCert(kind === 'top' ? 'merit' : 'pass', r.s, { rank: kind === 'top' ? RANKS[r.rank - 1] : '', event: kind === 'top' ? ev : e.name, pct: String(r.pct), date: td() }));
+    save('students.json'); draw(); printCerts(list);
+  }
+
+  const CERT_CSS = `<style>@page{size:A4 landscape;margin:0}#printArea{font-family:Mukta,sans-serif}
+  .ce{width:297mm;height:209mm;box-sizing:border-box;padding:8mm;page-break-after:always;break-after:page;position:relative;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden}.ce:last-child{page-break-after:auto;break-after:auto}
+  .cb{height:100%;box-sizing:border-box;border:4.5mm solid var(--p);position:relative;background:#fffdf5}
+  .cn{position:absolute;width:10mm;height:10mm;background:var(--a2);border:1mm solid var(--a);transform:rotate(45deg);z-index:2}.cn.a{top:-7.5mm;left:-7.5mm}.cn.b{top:-7.5mm;right:-7.5mm}.cn.c{bottom:-7.5mm;left:-7.5mm}.cn.d{bottom:-7.5mm;right:-7.5mm}
+  .ci{position:absolute;inset:3mm;border:1.3mm double #c9a227;padding:6mm 18mm 7mm;display:flex;flex-direction:column;align-items:center;text-align:center;color:#2a2205}
+  .ci:before{content:"";position:absolute;inset:2.2mm;border:.4mm solid #e6cf7a;pointer-events:none}
+  .wm{position:absolute;left:50%;top:55%;width:100mm;height:100mm;transform:translate(-50%,-50%);opacity:.06;border-radius:50%;object-fit:cover}
+  .cno{position:absolute;top:5mm;left:8mm;font-size:12px;color:#8a7a45}.cdt{position:absolute;top:5mm;right:8mm;font-size:12px;color:#8a7a45}
+  .chd{display:flex;align-items:center;gap:5mm;justify-content:center}.chd img{width:21mm;height:21mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.2mm #fff,0 0 0 2mm #c9a227}
+  .chd b{display:block;font-family:"Baloo 2",Mukta;font-size:31px;line-height:1.05;color:var(--a)}.chd small{display:block;font-size:15px;color:#5b4c1c;margin-top:1mm}
+  .ct{font-family:"Baloo 2",Mukta;font-weight:800;font-size:46px;line-height:1;color:var(--p);margin:5mm 0 1mm}
+  .cen{font-family:Poppins,sans-serif;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#9a7b16}
+  .orn{display:flex;align-items:center;gap:3mm;color:#c9a227;font-size:16px;margin:2mm 0}.orn span{width:38mm;height:.5mm;background:linear-gradient(90deg,transparent,#c9a227)}.orn span+i+span{background:linear-gradient(90deg,#c9a227,transparent)}.orn i{font-style:normal}
+  .rk{display:inline-block;margin-top:1mm;padding:1mm 10mm;border-radius:20mm;font-family:"Baloo 2",Mukta;font-size:22px;font-weight:800}
+  .cx{font-family:"Tiro Devanagari Hindi",Mukta,serif;font-size:21px;line-height:1.95;max-width:228mm;margin:4mm auto 0}
+  .cx .nm{font-family:"Baloo 2",Mukta;font-weight:800;font-size:29px;color:var(--a);border-bottom:.4mm dashed #c9a227;padding:0 3mm}.cx b{color:var(--p)}
+  .cnote{font-family:Kalam,Mukta;font-size:18px;color:#7a5b06;margin-top:1mm}
+  .cf{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end;font-size:15px}.sg{min-width:56mm;border-top:.35mm solid #333;padding-top:1.5mm;text-align:center}
+  .md{width:29mm;height:29mm;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:17px;position:relative;margin-bottom:3mm}
+  
+  .md i{position:absolute;inset:2mm;border-radius:50%;border:.5mm dashed rgba(255,255,255,.75)}</style>`;
+  function certHTML(c) {
+    const s = c.snap, C = CT[c.type] || CT.part; const ps = s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र';
+    const who = `<span class="nm">${esc(s.name)}</span>, ${ps} श्री <b>${esc(s.father || '……………')}</b>, <b>${esc(clsName(s.cls))}</b>`;
+    const pct = c.pct ? `<b>${esc(c.pct)}%</b> अंक प्राप्त कर ` : ''; const nx = nextCls(s.cls);
+    const body = { merit: `ने <b>${esc(c.event)}</b> में ${pct}कक्षा में <b>${esc(c.rank)}</b> स्थान प्राप्त किया है।`, sport: `ने विद्यालय में आयोजित <b>${esc(c.event)}</b> में <b>${esc(c.rank)}</b> स्थान प्राप्त किया है।`, comp: `ने विद्यालय में आयोजित <b>${esc(c.event)}</b> में <b>${esc(c.rank)}</b> स्थान प्राप्त किया है।`, pass: `ने सत्र ${esc(c.session)} की <b>${esc(c.event)}</b> ${c.pct ? `<b>${esc(c.pct)}%</b> अंकों के साथ ` : ''}उत्तीर्ण की है${nx ? ` तथा वह <b>${esc(clsName(nx))}</b> में प्रवेश ${s.sex === 'लड़की' ? 'की पात्र है' : 'का पात्र है'}` : ''}।`, att: `ने <b>${esc(c.event)}</b> में प्रतिदिन नियमित रूप से विद्यालय आकर <b>शत-प्रतिशत उपस्थिति</b> दर्ज की है।`, part: `ने विद्यालय में आयोजित <b>${esc(c.event)}</b> में उत्साहपूर्वक भाग लिया।` }[c.type] || '';
+    const m = MEDAL[c.rank] || DEF_MEDAL; const medalTxt = c.rank && RANKS.indexOf(c.rank) < 3 ? c.rank : '★';
+    const rk = c.rank ? `<div class="rk" style="background:linear-gradient(180deg,${m[0]},${m[1]});color:${m[3]};border:.5mm solid ${m[2]}">${esc(c.rank)} स्थान</div>` : '';
+    const logo = SCHOOL.logo ? esc(SCHOOL.logo) : '';
+    return `<div class="ce"><div class="cb"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="ci">${logo ? `<img class="wm" src="${logo}" alt="">` : ''}<span class="cno">क्रमांक: ${esc(c.no)}</span><span class="cdt">दिनांक: ${fd(c.date)}</span>
+      <div class="chd">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}</small></div></div>
+      <div class="ct">${esc(C.t)}</div><div class="cen">${esc(C.en)}</div><div class="orn"><span></span><i>✦ ❖ ✦</i><span></span></div>${rk}
+      <div class="cx">प्रमाणित किया जाता है कि ${who} ${body}<br>हम उसके उज्ज्वल भविष्य की कामना करते हैं।</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ''}
+      <div class="cf"><span class="sg">कक्षा अध्यापक</span><div class="md" style="background:radial-gradient(circle at 35% 30%,${m[0]},${m[1]} 55%,${m[2]});color:${m[3]};box-shadow:0 0 0 1.3mm #fff,0 0 0 2.1mm ${m[2]}"><i></i>${esc(medalTxt)}</div><span class="sg">प्रधानाचार्य</span></div></div></div></div>`;
+  }
+  function printCerts(list) { if (!list.length) return; printHTML(CERT_CSS + list.map(certHTML).join(''), list.length === 1 ? 'प्रमाण-पत्र ' + list[0].snap.name : list.length + ' प्रमाण-पत्र'); }
+
+  function rcNoteForm(sid) {
+    const s = DB.students[sid]; if (!s) return; const k = sessionLabel(); const n = (s.rcard || {})[k] || { r: '', q: {} };
+    const ce = clsExams(s.cls); const last = ce[ce.length - 1]; const r = last && examCalc(last).rows.find(x => x.s.id === sid);
+    openEd(`<h2 style="margin:0">टिप्पणी — ${esc(s.name)}</h2><p class="help" style="margin:0">खाली छोड़ेंगे तो ग्रेड के हिसाब से लिखेगा: "${esc(autoRemark(r && r.grade) || '—')}"</p>
+      <label>शिक्षक की टिप्पणी<textarea name="remark" rows="3">${esc(n.r)}</textarea></label>
+      <div class="grid2">${QUAL.map((q, i) => `<label>${q}<select name="q${i}">${['', 'A+', 'A', 'B', 'C'].map(g => `<option ${n.q[q] === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button type="button" class="btn btn-line" data-x="print">सेव करके प्रिंट</button><button class="btn btn-blue">सेव करें</button></div>`,
+      a => {
+        if (a === 'cancel') return closeEd(); if (a !== 'save' && a !== 'print') return;
+        const q = {}; QUAL.forEach((x, i) => { const v = fv('q' + i); if (v) q[x] = v; });
+        s.rcard = s.rcard || {}; s.rcard[k] = { r: fv('remark'), q }; save('students.json'); closeEd(); draw(); toast('टिप्पणी सेव हुई।');
+        if (a === 'print') printReports([s]);
+      });
+  }
+  async function attOf(list) {
+    const out = {}; list.forEach(s => out[s.id] = { p: 0, a: 0, l: 0 });
+    for (const m of sessionMonths()) { const A = await att(m); Object.values(A.days || {}).forEach(day => list.forEach(s => { const v = day[s.cls] && day[s.cls][s.id]; if (v === 'P') out[s.id].p++; else if (v === 'A') out[s.id].a++; else if (v === 'L') out[s.id].l++; })); }
+    return out;
+  }
+  const RC_CSS = `<style>@page{size:A4;margin:8mm}#printArea{font-family:Mukta,sans-serif;color:#1a1f2b}
+  .rc{width:194mm;height:280mm;box-sizing:border-box;border:.8mm solid var(--p);border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;margin:0 auto;page-break-after:always;break-after:page;font-size:14px;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}.rc:last-child{page-break-after:auto;break-after:auto}
+  .rh{background:var(--p);color:#fff;display:flex;align-items:center;gap:5mm;padding:4mm 6mm}.rh img{width:19mm;height:19mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1mm #fff}.rh b{display:block;font-family:"Baloo 2",Mukta;font-size:27px;line-height:1.05}.rh small{font-size:14px;opacity:.9}
+  .rt{background:var(--a2);color:#3a2a05;text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px;padding:1.5mm}
+  .rb{padding:4mm 6mm;display:flex;flex-direction:column;gap:3mm;flex:1;min-height:0}
+  .ri{display:flex;gap:5mm;align-items:stretch}.ri .ph{width:25mm;height:31mm;border:.4mm solid #c8d3ea;border-radius:2mm;object-fit:cover;background:#eef3fc;flex:none;display:grid;place-items:center;color:#8b97b0;font-size:12px}
+  .ri table{flex:1;border-collapse:collapse}.ri td{padding:.7mm 2mm;border-bottom:.3mm dotted #c8d3ea}.ri td.k{color:#5a6478;width:24mm}.ri td.v{font-weight:600}
+  .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{background:#eef3fc;color:var(--p);font-weight:700;padding:1.2mm 2mm;border:.3mm solid #c8d3ea}.mt th small{display:block;font-weight:400;color:#5a6478;font-size:11px}.mt td{border:.3mm solid #c8d3ea;padding:1mm 2mm;text-align:center}.mt td:first-child{text-align:start;font-weight:600}.mt tr.tt td{background:#f6f8fd;font-weight:700}.mt .f{color:#b3261e;font-weight:700}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.bx{border:.3mm solid #c8d3ea;border-radius:2mm;padding:2.5mm 3.5mm}.bx h4{margin:0 0 1.5mm;color:var(--p);font-family:"Baloo 2",Mukta;font-size:16px}
+  .big{font-family:"Baloo 2",Mukta;font-weight:800;font-size:26px;color:var(--p);line-height:1.1}.bar{height:2.4mm;background:#e6ecf7;border-radius:2mm;overflow:hidden;margin-top:1.5mm}.bar i{display:block;height:100%;background:var(--p)}
+  .ql{width:100%!important;display:table!important;border-collapse:collapse}.ql td:first-child{width:75%}.ql td{padding:.8mm 0;border-bottom:.3mm dotted #c8d3ea}.ql td+td{text-align:end;font-weight:700;color:var(--p)}
+  .rm{font-family:Kalam,Mukta;font-size:17px;color:#24314f;min-height:12mm;line-height:1.6}
+  .res{border-radius:2mm;padding:2.5mm;text-align:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:19px}.res.ok{background:#e4f4e8;color:#17602f;border:.4mm solid #7cc495}.res.no{background:#fdeaea;color:#a12020;border:.4mm solid #ec9a9a}.res.na{background:#f1f3f8;color:#5a6478;border:.4mm solid #c8d3ea}
+  .gs{font-size:11px;color:#5a6478;text-align:center}
+  .rs{display:flex;justify-content:space-between;margin-top:auto;padding-top:10mm;font-size:14px}.rs span{min-width:46mm;border-top:.3mm solid #333;padding-top:1.2mm;text-align:center}</style>`;
+  function reportHTML(s, ph, A) {
+    const ce = clsExams(s.cls); const k = sessionLabel(); const note = (s.rcard || {})[k] || { r: '', q: {} };
+    const calc = ce.map(e => { const c = examCalc(e); return { e, tot: c.tot, r: c.rows.find(x => x.s.id === s.id), n: c.rows.filter(x => x.filled).length }; });
+    const subs = []; ce.forEach(e => e.subs.forEach(sb => { if (!subs.includes(sb.n)) subs.push(sb.n); }));
+    const cell = (x, sn) => { const i = x.e.subs.findIndex(sb => sb.n === sn); if (i < 0) return '<td>—</td>'; const v = x.r && x.r.m[i]; if (v === '' || v == null) return '<td>—</td>'; const f = +v < (+x.e.subs[i].max) * 0.33; return `<td${f ? ' class="f"' : ''}>${esc(v)}<small style="color:#8b97b0">/${esc(x.e.subs[i].max)}</small></td>`; };
+    const last = calc.slice().reverse().find(x => x.r && x.r.filled);
+    const remark = note.r || autoRemark(last && last.r.grade);
+    const tdays = A.p + A.a + A.l, ap = tdays ? Math.round(A.p * 100 / tdays) : 0;
+    const nx = nextCls(s.cls);
+    const res = !last ? '<div class="res na">परिणाम: अभी घोषित नहीं</div>' : last.r.pass ? `<div class="res ok">परिणाम: उत्तीर्ण ✓ ${last.r.rank && last.r.rank <= 3 ? ` · कक्षा में ${RANKS[last.r.rank - 1]} स्थान` : ''}${nx && /वार्षिक/.test(last.e.name) && !/अर्धवार्षिक/.test(last.e.name) ? ` · ${esc(clsName(nx))} में प्रोन्नत` : ''}</div>` : '<div class="res no">परिणाम: अनुत्तीर्ण — और मेहनत की ज़रूरत</div>';
+    const info = [['नाम', s.name + (s.nameEn ? ' · ' + s.nameEn : '')], ['कक्षा', s.cls + (s.roll ? '   ·   रोल नं. ' + s.roll : '')], ['पिता', s.father], ['माता', s.mother], ['जन्म तिथि', fd(s.dob)], ['प्रवेश सं.', s.sr]];
+    return `<div class="rc"><div class="rh">${SCHOOL.logo ? `<img src="${esc(SCHOOL.logo)}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}${SCHOOL.phone ? ' · फ़ोन: ' + esc(SCHOOL.phone) : ''}</small></div></div>
+      <div class="rt">प्रगति पत्र (रिपोर्ट कार्ड) · सत्र ${esc(k)}</div><div class="rb">
+      <div class="ri">${ph ? `<img class="ph" src="${ph}" alt="">` : '<div class="ph">फ़ोटो</div>'}<table>${info.map(([a, b]) => `<tr><td class="k">${a}</td><td class="v">${esc(b || '—')}</td></tr>`).join('')}</table></div>
+      ${calc.length ? `<table class="mt"><tr><th style="text-align:start">विषय</th>${calc.map(x => `<th>${esc(x.e.name)}<small>${fd(x.e.date)}</small></th>`).join('')}</tr>${subs.map(sn => `<tr><td>${esc(sn)}</td>${calc.map(x => cell(x, sn)).join('')}</tr>`).join('')}
+        <tr class="tt"><td>कुल प्राप्तांक</td>${calc.map(x => `<td>${x.r && x.r.filled ? x.r.sum + ' / ' + x.tot : '—'}</td>`).join('')}</tr>
+        <tr class="tt"><td>प्रतिशत</td>${calc.map(x => `<td>${x.r && x.r.filled ? x.r.pct + '%' : '—'}</td>`).join('')}</tr>
+        <tr class="tt"><td>ग्रेड</td>${calc.map(x => `<td>${x.r && x.r.filled ? esc(x.r.grade) : '—'}</td>`).join('')}</tr>
+        <tr class="tt"><td>कक्षा में स्थान</td>${calc.map(x => `<td>${x.r && x.r.rank ? x.r.rank + ' / ' + x.n : '—'}</td>`).join('')}</tr></table>` : '<div class="bx">इस सत्र में अभी कोई परीक्षा नहीं हुई।</div>'}
+      <div class="g2"><div class="bx"><h4>उपस्थिति</h4><div class="big">${A.p} <small style="font-size:15px;color:#5a6478">/ ${tdays} दिन</small></div><div class="bar"><i style="width:${ap}%"></i></div><div style="margin-top:1mm;color:#5a6478">${tdays ? ap + '% उपस्थिति' : 'हाज़िरी दर्ज नहीं'}${A.l ? ' · छुट्टी ' + A.l : ''}</div></div>
+        <div class="bx"><h4>व्यक्तित्व और व्यवहार</h4><table class="ql">${QUAL.map(q => `<tr><td>${q}</td><td>${esc(note.q[q] || '—')}</td></tr>`).join('')}</table></div></div>
+      <div class="bx"><h4>शिक्षक की टिप्पणी</h4><div class="rm">${esc(remark) || '&nbsp;'}</div></div>
+      ${res}<div class="gs">ग्रेड: A+ (90% से ऊपर) · A (75–89) · B (60–74) · C (45–59) · D (33–44) · E (33 से कम) · हर विषय में 33% पर पास</div>
+      <div class="rs"><span>कक्षा अध्यापक</span><span>अभिभावक</span><span>प्रधानाचार्य</span></div></div></div>`;
+  }
+  async function printReports(list) {
+    if (!list.length) { toast('इस कक्षा में कोई छात्र नहीं।'); return; }
+    toast('रिपोर्ट कार्ड तैयार हो रहे हैं…'); const A = await attOf(list); const pages = [];
+    for (const s of list) pages.push(reportHTML(s, await photoUrl(s.id), A[s.id]));
+    printHTML(RC_CSS + pages.join(''), list.length === 1 ? 'रिपोर्ट कार्ड ' + list[0].name : 'रिपोर्ट कार्ड ' + list[0].cls);
+  }
+
   /* ================= events ================= */
   $('#app').addEventListener('click', async e => {
     const t = e.target.closest('[data-do],[data-stu],[data-cls],[data-v]'); if (!t) return;
@@ -565,8 +747,17 @@
       case 'retry': return pRetry();
       case 'reload': Object.keys(localStorage).filter(k => k.startsWith('msvm.p.')).forEach(k => ls.del(k)); location.reload(); return;
       case 'promote': return promoteForm();
+      case 'certNew': return certForm(t.dataset.t);
+      case 'certTop': return certsFromExam('top');
+      case 'certPass': return certsFromExam('pass');
+      case 'certTopEx': return certsFromExam('top');
+      case 'certRe': { const c = certLog().find(x => x.id === id); if (c) printCerts([c]); return; }
+      case 'certDel': { const c = certLog().find(x => x.id === id); return confirmBox(`प्रमाण-पत्र ${c.no} (${c.snap.name}) सूची से हटेगा।`, () => { DB.certs = certLog().filter(x => x.id !== id); save('students.json'); draw(); }); }
+      case 'rcNote': return rcNoteForm(id);
+      case 'rcOne': return printReports([DB.students[id]]);
+      case 'rcAll': return printReports(stuList(ui.rcCls || classes()[0], 'active'));
       case 'seed': return confirmBox('लगभग 40 नमूना छात्र, स्टाफ़, फीस, हाज़िरी, परीक्षा और हिसाब जोड़े जाएँगे (सिर्फ़ देखने के लिए)। बाद में सेटिंग से हटा सकते हैं।', async () => { await seedDemo(); draw(); toast('नमूना डेटा जुड़ गया।'); }, 'हाँ, जोड़ें');
-      case 'wipe': return confirmBox('सारे छात्र, फीस, हाज़िरी, परीक्षा, स्टाफ़ और हिसाब हमेशा के लिए मिट जाएँगे। पहले बैकअप ले लें।', async () => { DB.students = {}; DB.rc = 0; STAFF.staff = {}; ACC.items = []; EX.exams = {}; Object.keys(ATT).forEach(k => { ATT[k].days = {}; save('attendance/' + k + '.json'); }); ['students.json', 'staff.json', 'accounts.json', 'exams.json'].forEach(save); ls.set('msvm.demoWiped', '1'); draw(); toast('सारा डेटा मिटा दिया।'); }, 'हाँ, सब मिटाएँ');
+      case 'wipe': return confirmBox('सारे छात्र, फीस, हाज़िरी, परीक्षा, स्टाफ़ और हिसाब हमेशा के लिए मिट जाएँगे। पहले बैकअप ले लें।', async () => { DB.students = {}; DB.rc = 0; DB.certs = []; DB.certNo = 0; STAFF.staff = {}; ACC.items = []; EX.exams = {}; Object.keys(ATT).forEach(k => { ATT[k].days = {}; save('attendance/' + k + '.json'); }); ['students.json', 'staff.json', 'accounts.json', 'exams.json'].forEach(save); ls.set('msvm.demoWiped', '1'); draw(); toast('सारा डेटा मिटा दिया।'); }, 'हाँ, सब मिटाएँ');
       case 'r1': { const c = $('#repC').value; return download('chhatra-suchi' + (c ? '-' + c : '') + '-' + td() + '.csv', csv([['प्रवेश सं.', 'नाम (हिंदी)', 'Name (English)', 'कक्षा', 'रोल', 'लिंग', 'जन्म तिथि', 'पिता', "Father's name", 'माता', 'मोबाइल', 'पता', 'मासिक फीस', 'बकाया']].concat(stuList(c, 'active').map(s => [s.sr, s.name, s.nameEn, s.cls, s.roll, s.sex, s.dob, s.father, s.fatherEn, s.mother, s.mob, s.addr, s.fee, Math.max(0, fee(s).due)]))), 'text/csv'); }
       case 'r2': { const c = $('#repC').value, m = $('#repM').value; const A = await att(m); const days = Object.keys(A.days).sort(); const rows = [['कक्षा', 'नाम', 'रोल'].concat(days.map(d => +d.slice(8))).concat(['उपस्थित', 'अनुपस्थित', '%'])]; (c ? [c] : classes()).forEach(cl => stuList(cl, 'active').forEach(s => { let P = 0, Ab = 0; const r = days.map(d => { const v = A.days[d][cl] && A.days[d][cl][s.id]; if (v === 'A') Ab++; else if (v) P++; return { P: 'उ', A: 'अ', L: 'छु' }[v] || ''; }); rows.push([cl, s.name, s.roll].concat(r).concat([P, Ab, P + Ab ? Math.round(P * 100 / (P + Ab)) : ''])); })); return download('haziri-' + m + '.csv', csv(rows), 'text/csv'); }
       case 'r3': { const c = $('#repC').value; return download('fees-report-' + td() + '.csv', csv([['नाम', 'कक्षा', 'पिता', 'मोबाइल', 'मासिक फीस', 'देय', 'जमा', 'बकाया']].concat(stuList(c, '').map(s => { const f = fee(s); return [s.name, s.cls, s.father, s.mob, s.fee, f.payable, f.paid, Math.max(0, f.due)]; }))), 'text/csv'); }
@@ -612,7 +803,7 @@
   $('#app').addEventListener('input', e => { const id = e.target.id; if (!['q', 'fq', 'sq'].includes(id)) return; ui[id] = e.target.value; const pos = e.target.selectionStart; draw(); const q = $('#' + id); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (_) {} } });
   $('#app').addEventListener('change', e => {
     const id = e.target.id, v = e.target.value;
-    const map = { fCls: 'cls', fSt: 'st', feeCls: 'feeCls', attDate: 'attDate', attCls: 'attCls', repMonth: 'repMonth', repCls: 'repCls', accMonth: 'accMonth' };
+    const map = { fCls: 'cls', fSt: 'st', feeCls: 'feeCls', attDate: 'attDate', attCls: 'attCls', repMonth: 'repMonth', repCls: 'repCls', accMonth: 'accMonth', rcCls: 'rcCls' };
     if (!map[id]) return; ui[map[id]] = v; if (id === 'attCls') ui.repCls = v; draw();
   });
   $('#app').addEventListener('submit', e => {
