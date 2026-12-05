@@ -184,3 +184,11 @@ dialog.pe{width:min(520px,96vw)}
 label.f-err{color:#c62828}label.f-err input,label.f-err select,label.f-err textarea{border-color:#d32f2f!important;background:#fff6f6!important;box-shadow:0 0 0 3px rgba(211,47,47,.15)}
 .req-note{font-size:13px;color:var(--soft);margin:0}
 #app.booting #loginForm{display:none}#app.booting::after{content:"खुल रहा है…";font:700 20px Mukta,sans-serif;color:var(--navy)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.sigbox{border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
+.sigprev{height:90px;border-radius:8px;display:grid;place-items:center;background:#fff repeating-conic-gradient(#f1f3f8 0 25%,#fff 0 50%) 0 0/16px 16px;color:var(--soft);font-size:14px}.sigprev img{max-height:80px;max-width:95%}
+.sigpad{position:relative;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}.sigpad canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}.sigline{position:absolute;left:8%;right:8%;bottom:22%;border-bottom:1.5px solid #cfd6e4;pointer-events:none}
+.thg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.thc{border:2px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:4px;cursor:pointer;text-align:center;font-size:14px}.thc input{position:absolute;opacity:0;pointer-events:none}.thc:has(input:checked){border-color:var(--p);box-shadow:0 0 0 3px rgba(22,64,168,.18)}
+.thc .sw{height:46px;border-radius:6px;border:1px solid #d5dbe8;background:linear-gradient(180deg,var(--c1) 0 36%,var(--c2) 36% 52%,var(--c3) 52%)}.thc .sw.mono{background:#fff;border:1.5px solid #222;box-shadow:inset 0 15px 0 -13px #222}.thc small{color:var(--soft);font-size:12px}
+.thc{position:relative}
