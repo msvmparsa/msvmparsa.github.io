@@ -547,16 +547,22 @@
   }
 
   /* ================= PRINT DOCUMENTS ================= */
-  const docHead = () => `<style>@page{size:A4;margin:12mm}#printArea{font-family:Mukta,sans-serif;color:#111}.doc{border:3px double ${'var(--p)'};padding:18px 22px;margin:0 auto 10mm;max-width:180mm;page-break-inside:avoid;position:relative}.rcpt{max-width:150mm}.sh{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--p);padding-bottom:8px;margin-bottom:10px}.sh img{width:62px;height:62px;border-radius:50%;object-fit:cover}.sh b{display:block;font-family:"Baloo 2",Mukta;font-size:24px;color:var(--a);line-height:1.1}.sh small{display:block;font-size:13px}.dtitle{text-align:center;font-family:"Baloo 2",Mukta;font-size:22px;margin:6px 0 10px;color:var(--p);text-decoration:underline}.dt{width:100%;border-collapse:collapse;font-size:15px}.dt td,.dt th{border:1px solid #999;padding:6px 8px;text-align:start}.dt .n{text-align:end}.sign{display:flex;justify-content:space-between;margin-top:46px;font-size:14px}.sign span{border-top:1px solid #333;padding-top:4px;min-width:40%;text-align:center}.cert p{font-size:17px;line-height:2}.ids{display:grid;grid-template-columns:repeat(2,86mm);gap:6mm;justify-content:center}.idc{width:86mm;height:54mm;border:1.5px solid var(--p);border-radius:3mm;overflow:hidden;page-break-inside:avoid;font-size:11px;display:flex;flex-direction:column}.idc .ih{background:var(--p);color:#fff;padding:2mm 3mm;text-align:center}.idc .ih b{display:block;font-size:13px;line-height:1.1}.idc .ib{display:flex;gap:3mm;padding:2mm 3mm;flex:1}.idc .ph{width:20mm;height:24mm;border:1px solid #999;object-fit:cover;background:#eee;flex:none}.idc table td{padding:0 2px;vertical-align:top}.idc .if{background:var(--a2);text-align:center;font-size:10px;padding:1mm}</style>`;
+  const docHead = () => `<style>@page{size:A4;margin:12mm}#printArea{font-family:Mukta,sans-serif;color:#111;--dp:var(--p);--da:var(--a);--da2:var(--a2)}.doc{border:3px double var(--dp);padding:18px 22px;margin:0 auto 10mm;max-width:180mm;page-break-inside:avoid;position:relative}.rcpt{max-width:150mm}.sh{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--dp);padding-bottom:8px;margin-bottom:10px}.sh img{width:62px;height:62px;border-radius:50%;object-fit:cover}.sh b{display:block;font-family:"Baloo 2",Mukta;font-size:24px;color:var(--da);line-height:1.1}.sh small{display:block;font-size:13px}.dtitle{text-align:center;font-family:"Baloo 2",Mukta;font-size:22px;margin:6px 0 10px;color:var(--dp);text-decoration:underline}.dt{width:100%;border-collapse:collapse;font-size:15px}.dt td,.dt th{border:1px solid #999;padding:6px 8px;text-align:start}.dt .n{text-align:end}.sign{display:flex;justify-content:space-between;margin-top:46px;font-size:14px}.sign span{border-top:1px solid #333;padding-top:4px;min-width:40%;text-align:center}.cert p{font-size:17px;line-height:2}.ids{display:grid;grid-template-columns:repeat(2,86mm);gap:6mm;justify-content:center}.idc{width:86mm;height:54mm;border:1.5px solid var(--dp);border-radius:3mm;overflow:hidden;page-break-inside:avoid;font-size:11px;display:flex;flex-direction:column}.idc .ih{background:var(--dp);color:#fff;padding:2mm 3mm;text-align:center}.idc .ih b{display:block;font-size:13px;line-height:1.1}.idc .ib{display:flex;gap:3mm;padding:2mm 3mm;flex:1}.idc .ph{width:20mm;height:24mm;border:1px solid #999;object-fit:cover;background:#eee;flex:none}.idc table td{padding:0 2px;vertical-align:top}.idc .if{background:var(--da2);text-align:center;font-size:10px;padding:1mm}
+  .t-royal{--dp:#7a1f2b;--da:#9b2335;--da2:#e9c46a}.doc.t-royal{border:4px double #b8892a;background:#fffcf5}.t-royal .sh{justify-content:center;text-align:center;border-bottom-color:#b8892a}.t-royal .dtitle,.t-royal .sh b{font-family:"Tiro Devanagari Hindi",serif;font-weight:400}.t-royal .dtitle{text-decoration:none;border-bottom:1px solid #d9c39a;display:table;margin:6px auto 12px;padding:0 12px}.t-royal .dt td,.t-royal .dt th{border-color:#d9c39a}.t-royal .dt tr:nth-child(odd) td{background:#fdf6e8}
+  .t-green{--dp:#1f6f43;--da:#9a4d0b;--da2:#bfe59a}.doc.t-green{border-radius:10px;border-style:solid;border-width:2px}.t-green .dt th{background:#ecf7ef}
+  .t-saffron{--dp:#c2410c;--da:#9a3412;--da2:#fde68a}.t-saffron .dt th{background:#fff4e8}
+  .t-mono{--dp:#222;--da:#111;--da2:#eee}.t-mono .sh img{filter:grayscale(1)}
+  .t-red{--dp:#b91c1c;--da2:#fde047}
+  .doc.t-blue .dt th,.doc.t-royal .dt th{background:#eef3fc}.doc.t-royal .dt th{background:#f6e9cc}</style>`;
   const schoolHead = () => `<div class="sh">${SCHOOL.logo ? `<img src="${esc(SCHOOL.logo)}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}${SCHOOL.phone ? ' · फ़ोन: ' + esc(SCHOOL.phone) : ''}</small></div></div>`;
   async function printIds(list) {
     toast('ID कार्ड तैयार हो रहे हैं…');
     const cards = [];
     for (const s of list) { const ph = await photoUrl(s.id); cards.push(`<div class="idc"><div class="ih"><b>${esc(SCHOOL.name)}</b>${esc(SCHOOL.place || '')}</div><div class="ib">${ph ? `<img class="ph" src="${ph}" alt="">` : '<div class="ph"></div>'}<table><tr><td>नाम</td><td><b>${esc(s.name)}</b>${s.nameEn ? '<br>' + esc(s.nameEn) : ''}</td></tr><tr><td>कक्षा</td><td>${esc(s.cls)}${s.roll ? ' · रोल ' + esc(s.roll) : ''}</td></tr><tr><td>पिता</td><td>${esc(s.father)}</td></tr><tr><td>जन्म तिथि</td><td>${fd(s.dob)}</td></tr><tr><td>मोबाइल</td><td>${esc(s.mob)}</td></tr><tr><td>पता</td><td>${esc((s.addr || '').slice(0, 40))}</td></tr></table></div><div class="if">सत्र ${esc(sessionLabel())} · प्रवेश सं. ${esc(s.sr || '—')}${SCHOOL.phone ? ' · ' + esc(SCHOOL.phone) : ''}</div></div>`); }
-    printHTML(docHead() + `<div class="ids">${cards.join('')}</div>`, 'ID कार्ड');
+    printWith(() => docHead() + `<div class="ids ${thc()}">${cards.join('')}</div>`, 'ID कार्ड', { theme: 'id', noSign: true });
   }
   function bonafide(s) {
-    printWith(() => docHead() + `<div class="doc cert">${schoolHead()}<h3 class="dtitle">प्रमाण-पत्र</h3><p>प्रमाणित किया जाता है कि <b>${esc(s.name)}</b>, ${s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र'} श्री <b>${esc(s.father || '……………')}</b>${s.mother ? ` एवं श्रीमती <b>${esc(s.mother)}</b>` : ''}, निवासी ${esc(s.addr || '……………')}, इस विद्यालय की कक्षा <b>${esc(s.cls)}</b> ${s.status === 'left' ? 'के छात्र रहे हैं' : 'में सत्र ' + esc(sessionLabel()) + ' में अध्ययनरत हैं'}। विद्यालय के अभिलेख के अनुसार ${s.sex === 'लड़की' ? 'इनकी' : 'इनकी'} जन्म तिथि <b>${fd(s.dob) || '……………'}</b> है तथा प्रवेश संख्या <b>${esc(s.sr || '—')}</b> है।</p><p>इनका आचरण एवं व्यवहार अच्छा है। हम इनके उज्ज्वल भविष्य की कामना करते हैं।</p><div class="sign"><span>दिनांक: ${fd(td())}</span>${sig('प्रधानाचार्य', 'p')}</div></div>`, 'प्रमाण-पत्र ' + s.name);
+    printWith(() => docHead() + `<div class="doc cert ${thc()}">${schoolHead()}<h3 class="dtitle">प्रमाण-पत्र</h3><p>प्रमाणित किया जाता है कि <b>${esc(s.name)}</b>, ${s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र'} श्री <b>${esc(s.father || '……………')}</b>${s.mother ? ` एवं श्रीमती <b>${esc(s.mother)}</b>` : ''}, निवासी ${esc(s.addr || '……………')}, इस विद्यालय की कक्षा <b>${esc(s.cls)}</b> ${s.status === 'left' ? 'के छात्र रहे हैं' : 'में सत्र ' + esc(sessionLabel()) + ' में अध्ययनरत हैं'}। विद्यालय के अभिलेख के अनुसार ${s.sex === 'लड़की' ? 'इनकी' : 'इनकी'} जन्म तिथि <b>${fd(s.dob) || '……………'}</b> है तथा प्रवेश संख्या <b>${esc(s.sr || '—')}</b> है।</p><p>इनका आचरण एवं व्यवहार अच्छा है। हम इनके उज्ज्वल भविष्य की कामना करते हैं।</p><div class="sign"><span>दिनांक: ${fd(td())}</span>${sig('प्रधानाचार्य', 'p')}</div></div>`, 'प्रमाण-पत्र ' + s.name, { theme: 'doc' });
   }
   function tcForm(s) {
     const no = s.tcNo || (DB.tcPrefix || 'TC/') + String((+DB.tcCount || 0) + 1).padStart(3, '0');
@@ -571,11 +577,11 @@
         save('students.json'); closeEd(); draw();
         const rows = [['TC संख्या', s.tcNo], ['प्रवेश संख्या (S.R.)', s.sr], ['छात्र का नाम', s.name], ['पिता का नाम', s.father], ['माता का नाम', s.mother], ['जन्म तिथि', fd(s.dob)], ['वर्ग', s.cat], ['धर्म', s.rel], ['प्रवेश तिथि', fd(s.adm)], ['अंतिम कक्षा', s.cls], ['अगली कक्षा में उत्तीर्ण', fv('passed')], ['विद्यालय छोड़ने की तिथि', fd(s.left || fv('left'))], ['छोड़ने का कारण', s.tcReason], ['आचरण', fv('conduct')], ['बकाया फीस', fee(s).due > 0 ? rs(fee(s).due) : 'कोई नहीं'], ['पता', s.addr]];
         if (qrOn() && !s.tcVc) { s.tcVc = newCode(); save('students.json'); }
-        printWith(async () => { if (qrOn()) { try { await pushVerify([[s.tcVc, { k: 'tc', no: s.tcNo, n: s.name, f: s.father, c: s.cls, d: td(), l: s.left, s: SCHOOL.name }]], []); } catch (e) { toast('QR जाँच अभी वेबसाइट पर नहीं जुड़ी (इंटरनेट?)। TC दोबारा छापने पर जुड़ जाएगी।', 7000); } } return docHead() + QR_CSS + `<div class="doc">${qrBlock(s.tcVc, 'qrt')}${schoolHead()}<h3 class="dtitle">स्थानांतरण प्रमाण-पत्र</h3><table class="dt">${rows.map(([k, v], i) => `<tr><td style="width:6%">${i + 1}</td><td style="width:40%">${k}</td><td><b>${esc(v || '—')}</b></td></tr>`).join('')}</table><p style="margin-top:14px">प्रमाणित किया जाता है कि उपरोक्त विवरण विद्यालय के अभिलेख के अनुसार सही है।</p><div class="sign">${sig('कक्षा अध्यापक', 't')}${sig('प्रधानाचार्य (मुहर सहित)', 'p')}</div><p style="font-size:13px;margin-top:12px">जारी करने की तिथि: ${fd(td())}</p></div>`; }, 'TC ' + s.name);
+        printWith(async () => { if (qrOn()) { try { await pushVerify([[s.tcVc, { k: 'tc', no: s.tcNo, n: s.name, f: s.father, c: s.cls, d: td(), l: s.left, s: SCHOOL.name }]], []); } catch (e) { toast('QR जाँच अभी वेबसाइट पर नहीं जुड़ी (इंटरनेट?)। TC दोबारा छापने पर जुड़ जाएगी।', 7000); } } return docHead() + QR_CSS + `<div class="doc ${thc()}">${qrBlock(s.tcVc, 'qrt')}${schoolHead()}<h3 class="dtitle">स्थानांतरण प्रमाण-पत्र</h3><table class="dt">${rows.map(([k, v], i) => `<tr><td style="width:6%">${i + 1}</td><td style="width:40%">${k}</td><td><b>${esc(v || '—')}</b></td></tr>`).join('')}</table><p style="margin-top:14px">प्रमाणित किया जाता है कि उपरोक्त विवरण विद्यालय के अभिलेख के अनुसार सही है।</p><div class="sign">${sig('कक्षा अध्यापक', 't')}${sig('प्रधानाचार्य (मुहर सहित)', 'p')}</div><p style="font-size:13px;margin-top:12px">जारी करने की तिथि: ${fd(td())}</p></div>`; }, 'TC ' + s.name, { theme: 'doc' });
       });
   }
   function marksheetHTML(e, r, tot) {
-    return `<div class="doc">${schoolHead()}<h3 class="dtitle">अंकपत्र — ${esc(e.name)}</h3><table class="dt"><tr><td>नाम</td><td><b>${esc(r.s.name)}</b></td><td>कक्षा</td><td>${esc(e.cls)}</td></tr><tr><td>पिता</td><td>${esc(r.s.father)}</td><td>रोल नंबर</td><td>${esc(r.s.roll || '—')}</td></tr><tr><td>सत्र</td><td>${esc(sessionLabel())}</td><td>प्रवेश सं.</td><td>${esc(r.s.sr || '—')}</td></tr></table>
+    return `<div class="doc ${thc()}">${schoolHead()}<h3 class="dtitle">अंकपत्र — ${esc(e.name)}</h3><table class="dt"><tr><td>नाम</td><td><b>${esc(r.s.name)}</b></td><td>कक्षा</td><td>${esc(e.cls)}</td></tr><tr><td>पिता</td><td>${esc(r.s.father)}</td><td>रोल नंबर</td><td>${esc(r.s.roll || '—')}</td></tr><tr><td>सत्र</td><td>${esc(sessionLabel())}</td><td>प्रवेश सं.</td><td>${esc(r.s.sr || '—')}</td></tr></table>
       <table class="dt" style="margin-top:10px"><tr><th>विषय</th><th class="n">पूर्णांक</th><th class="n">उत्तीर्णांक</th><th class="n">प्राप्तांक</th></tr>${e.subs.map((sb, i) => `<tr><td>${esc(sb.n)}</td><td class="n">${esc(sb.max)}</td><td class="n">${Math.ceil(sb.max * 0.33)}</td><td class="n"><b>${esc(r.m[i] ?? '—')}</b></td></tr>`).join('')}<tr><td><b>कुल</b></td><td class="n"><b>${tot}</b></td><td></td><td class="n"><b>${r.sum}</b></td></tr></table>
       <table class="dt" style="margin-top:10px"><tr><td>प्रतिशत: <b>${r.pct}%</b></td><td>ग्रेड: <b>${esc(r.grade)}</b></td><td>स्थान: <b>${r.rank || '—'}</b></td><td>परिणाम: <b>${r.pass ? 'उत्तीर्ण' : 'अनुत्तीर्ण'}</b></td></tr></table>
       <div class="sign">${sig('कक्षा अध्यापक', 't')}${sig('प्रधानाचार्य', 'p')}</div></div>`;
@@ -640,19 +646,30 @@
     saffron: { n: 'केसरिया', c: ['#c2410c', '#fde68a', '#fff4e8'] },
     mono: { n: 'सादा (कम स्याही)', c: ['#ffffff', '#ffffff', '#ffffff'] }
   };
+  const THEMES = {
+    rc: { h: 'रिपोर्ट कार्ड का डिज़ाइन', t: RCT },
+    ms: { h: 'अंकपत्र का डिज़ाइन', t: RCT },
+    cert: { h: 'प्रमाण-पत्र का डिज़ाइन', t: { blue: { n: 'नीला-सुनहरा', c: ['#1640a8', '#c9a227', '#fffdf5'] }, royal: { n: 'शाही मैरून-सुनहरा', c: ['#7a1f2b', '#d4a73a', '#fdf8ee'] }, green: { n: 'हरियाली', c: ['#1f6f43', '#9bd36a', '#f7fcf6'] }, saffron: { n: 'केसरिया', c: ['#c2410c', '#fde047', '#fffaf0'] }, mono: RCT.mono } },
+    doc: { h: 'डिज़ाइन', t: { blue: { n: 'नीला', c: ['#1640a8', '#d32a1f', '#ffffff'] }, royal: { n: 'शाही मैरून-सुनहरा', c: ['#7a1f2b', '#d4a73a', '#fffcf5'] }, mono: RCT.mono } },
+    id: { h: 'ID कार्ड का डिज़ाइन', t: { blue: { n: 'नीला', c: ['#1640a8', '#ffffff', '#f7c21a'] }, red: { n: 'लाल', c: ['#b91c1c', '#ffffff', '#fde047'] }, green: { n: 'हरा', c: ['#1f6f43', '#ffffff', '#bfe59a'] }, saffron: { n: 'केसरिया', c: ['#c2410c', '#ffffff', '#fde68a'] } } }
+  };
+  const defTheme = k => { const d = (DB.themes || {})[k] || (k === 'rc' ? DB.rcTheme : ''); return THEMES[k].t[d] ? d : 'blue'; };
+  const thc = () => 't-' + (PO.theme || 'blue');
   function printWith(build, title, opt = {}) {
     const go = async o => { PO = o; const html = await build(); printHTML(SIG_CSS + html, title); };
-    if (!opt.theme && !hasSig()) return go({ sign: false, theme: '' });
-    const th = RCT[DB.rcTheme] ? DB.rcTheme : 'blue';
+    if (opt.theme === true) opt.theme = 'rc';
+    const showSig = !opt.noSign;
+    if (!opt.theme && !(showSig && hasSig())) return go({ sign: false, theme: '' });
+    const TS = opt.theme ? THEMES[opt.theme] : null; const th = opt.theme ? defTheme(opt.theme) : '';
     openEd(`<h2 style="margin:0">प्रिंट से पहले</h2>
-      ${hasSig() ? `<label class="chk"><input type="checkbox" name="sign" checked> हस्ताक्षर और मुहर लगाएँ</label><p class="help" style="margin:0">✓ हटाएँगे तो पेन से sign करने की खाली जगह रहेगी।</p>` : `<p class="help" style="margin:0">हस्ताक्षर अभी नहीं जोड़े हैं। <button type="button" class="btn btn-line btn-sm" data-x="goSig">हस्ताक्षर जोड़ें</button></p>`}
-      ${opt.theme ? `<h3 style="margin:8px 0 0">रिपोर्ट कार्ड का डिज़ाइन</h3><div class="thg">${Object.entries(RCT).map(([k, t]) => `<label class="thc"><input type="radio" name="th" value="${k}" ${k === th ? 'checked' : ''}><span class="sw ${k === 'mono' ? 'mono' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]}"></span><b>${t.n}</b>${k === th ? '<small>डिफ़ॉल्ट</small>' : ''}</label>`).join('')}</div><label class="chk"><input type="checkbox" name="def"> चुना हुआ डिज़ाइन आगे के लिए डिफ़ॉल्ट बनाएँ</label>` : ''}
+      ${!showSig ? '' : hasSig() ? `<label class="chk"><input type="checkbox" name="sign" checked> हस्ताक्षर और मुहर लगाएँ</label><p class="help" style="margin:0">✓ हटाएँगे तो पेन से sign करने की खाली जगह रहेगी।</p>` : `<p class="help" style="margin:0">हस्ताक्षर अभी नहीं जोड़े हैं। <button type="button" class="btn btn-line btn-sm" data-x="goSig">हस्ताक्षर जोड़ें</button></p>`}
+      ${TS ? `<h3 style="margin:8px 0 0">${TS.h}</h3><div class="thg">${Object.entries(TS.t).map(([k, t]) => `<label class="thc"><input type="radio" name="th" value="${k}" ${k === th ? 'checked' : ''}><span class="sw ${k === 'mono' ? 'mono' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]}"></span><b>${t.n}</b>${k === th ? '<small>डिफ़ॉल्ट</small>' : ''}</label>`).join('')}</div><label class="chk"><input type="checkbox" name="def"> चुना हुआ डिज़ाइन आगे के लिए डिफ़ॉल्ट बनाएँ</label>` : ''}
       <div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-blue">प्रिंट करें</button></div>`,
       a => {
         if (a === 'cancel') return closeEd(); if (a === 'goSig') { closeEd(); location.hash = 'set'; setTimeout(() => { const c = $('#sigCard'); if (c) c.scrollIntoView({ block: 'start' }); }, 300); return; } if (a !== 'save') return;
         const r = $('#edForm [name=th]:checked'); const theme = opt.theme ? (r ? r.value : th) : '';
-        if (opt.theme && fv('def') && theme !== DB.rcTheme) { DB.rcTheme = theme; save('students.json'); }
-        const o = { sign: hasSig() && !!fv('sign'), theme }; closeEd(); go(o);
+        if (opt.theme && fv('def') && theme !== defTheme(opt.theme)) { DB.themes = DB.themes || {}; DB.themes[opt.theme] = theme; if (opt.theme === 'rc') DB.rcTheme = theme; save('students.json'); }
+        const o = { sign: showSig && hasSig() && !!fv('sign'), theme }; closeEd(); go(o);
       });
   }
   function vSig() {
@@ -789,25 +806,30 @@
 
   const CERT_CSS = `<style>@page{size:A4 landscape;margin:0}#printArea{font-family:Mukta,sans-serif}
   .ce{width:297mm;height:209mm;box-sizing:border-box;padding:8mm;page-break-after:always;break-after:page;position:relative;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden}.ce:last-child{page-break-after:auto;break-after:auto}
-  .cb{height:100%;box-sizing:border-box;border:4.5mm solid var(--p);position:relative;background:#fffdf5}
-  .cn{position:absolute;width:10mm;height:10mm;background:var(--a2);border:1mm solid var(--a);transform:rotate(45deg);z-index:2}.cn.a{top:-7.5mm;left:-7.5mm}.cn.b{top:-7.5mm;right:-7.5mm}.cn.c{bottom:-7.5mm;left:-7.5mm}.cn.d{bottom:-7.5mm;right:-7.5mm}
-  .ci{position:absolute;inset:3mm;border:1.3mm double #c9a227;padding:6mm 18mm 7mm;display:flex;flex-direction:column;align-items:center;text-align:center;color:#2a2205}
-  .ci:before{content:"";position:absolute;inset:2.2mm;border:.4mm solid #e6cf7a;pointer-events:none}
+  .cb{height:100%;box-sizing:border-box;border:4.5mm solid var(--cp);position:relative;background:var(--cbg)}
+  .cn{position:absolute;width:10mm;height:10mm;background:var(--ca2);border:1mm solid var(--ca);transform:rotate(45deg);z-index:2}.cn.a{top:-7.5mm;left:-7.5mm}.cn.b{top:-7.5mm;right:-7.5mm}.cn.c{bottom:-7.5mm;left:-7.5mm}.cn.d{bottom:-7.5mm;right:-7.5mm}
+  .ci{position:absolute;inset:3mm;border:1.3mm double var(--cg);padding:6mm 18mm 7mm;display:flex;flex-direction:column;align-items:center;text-align:center;color:#2a2205}
+  .ci:before{content:"";position:absolute;inset:2.2mm;border:.4mm solid var(--cg2);pointer-events:none}
   .wm{position:absolute;left:50%;top:55%;width:100mm;height:100mm;transform:translate(-50%,-50%);opacity:.06;border-radius:50%;object-fit:cover}
   .cno{position:absolute;top:5mm;left:8mm;font-size:12px;color:#8a7a45}.cdt{position:absolute;top:5mm;right:8mm;font-size:12px;color:#8a7a45}
-  .chd{display:flex;align-items:center;gap:5mm;justify-content:center}.chd img{width:21mm;height:21mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.2mm #fff,0 0 0 2mm #c9a227}
-  .chd b{display:block;font-family:"Baloo 2",Mukta;font-size:31px;line-height:1.05;color:var(--a)}.chd small{display:block;font-size:15px;color:#5b4c1c;margin-top:1mm}
-  .ct{font-family:"Baloo 2",Mukta;font-weight:800;font-size:46px;line-height:1;color:var(--p);margin:5mm 0 1mm}
+  .chd{display:flex;align-items:center;gap:5mm;justify-content:center}.chd img{width:21mm;height:21mm;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.2mm #fff,0 0 0 2mm var(--cg)}
+  .chd b{display:block;font-family:"Baloo 2",Mukta;font-size:31px;line-height:1.05;color:var(--ca)}.chd small{display:block;font-size:15px;color:#5b4c1c;margin-top:1mm}
+  .ct{font-family:"Baloo 2",Mukta;font-weight:800;font-size:46px;line-height:1;color:var(--cp);margin:5mm 0 1mm}
   .cen{font-family:Poppins,sans-serif;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#9a7b16}
-  .orn{display:flex;align-items:center;gap:3mm;color:#c9a227;font-size:16px;margin:2mm 0}.orn span{width:38mm;height:.5mm;background:linear-gradient(90deg,transparent,#c9a227)}.orn span+i+span{background:linear-gradient(90deg,#c9a227,transparent)}.orn i{font-style:normal}
+  .orn{display:flex;align-items:center;gap:3mm;color:var(--cg);font-size:16px;margin:2mm 0}.orn span{width:38mm;height:.5mm;background:linear-gradient(90deg,transparent,var(--cg))}.orn span+i+span{background:linear-gradient(90deg,var(--cg),transparent)}.orn i{font-style:normal}
   .rk{display:inline-block;margin-top:1mm;padding:1mm 10mm;border-radius:20mm;font-family:"Baloo 2",Mukta;font-size:22px;font-weight:800}
   .cx{font-family:"Tiro Devanagari Hindi",Mukta,serif;font-size:21px;line-height:1.95;max-width:228mm;margin:4mm auto 0}
-  .cx .nm{font-family:"Baloo 2",Mukta;font-weight:800;font-size:29px;color:var(--a);border-bottom:.4mm dashed #c9a227;padding:0 3mm}.cx b{color:var(--p)}
+  .cx .nm{font-family:"Baloo 2",Mukta;font-weight:800;font-size:29px;color:var(--ca);border-bottom:.4mm dashed var(--cg);padding:0 3mm}.cx b{color:var(--cp)}
   .cnote{font-family:Kalam,Mukta;font-size:18px;color:#7a5b06;margin-top:1mm}
   .cf{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end;font-size:15px}.sg{min-width:56mm;border-top:.35mm solid #333;padding-top:1.5mm;text-align:center}
   .md{width:29mm;height:29mm;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2",Mukta;font-weight:800;font-size:17px;position:relative;margin-bottom:3mm}
   
-  .md i{position:absolute;inset:2mm;border-radius:50%;border:.5mm dashed rgba(255,255,255,.75)}</style>`;
+  .md i{position:absolute;inset:2mm;border-radius:50%;border:.5mm dashed rgba(255,255,255,.75)}
+  .ce{--cp:var(--p);--ca:var(--a);--ca2:var(--a2);--cg:#c9a227;--cg2:#e6cf7a;--cbg:#fffdf5}
+  .ce.t-royal{--cp:#7a1f2b;--ca:#9b2335;--ca2:#d4a73a;--cg:#b8892a;--cg2:#e2c99a;--cbg:#fdf8ee}.t-royal .ct,.t-royal .cx .nm{font-family:"Tiro Devanagari Hindi",serif;font-weight:400}.t-royal .cb{border-width:3.5mm;border-style:double;border-color:#7a1f2b}
+  .ce.t-green{--cp:#1f6f43;--ca:#a3470b;--ca2:#9bd36a;--cg:#5f9e45;--cg2:#b9dca5;--cbg:#f7fcf6}.t-green .cb{border-radius:6mm}.t-green .ci{border-radius:4mm}.t-green .cn{border-radius:50%;transform:none}
+  .ce.t-saffron{--cp:#c2410c;--ca:#b91c1c;--ca2:#fde047;--cg:#e0a020;--cg2:#f3d48a;--cbg:#fffaf0}
+  .ce.t-mono{--cp:#222;--ca:#111;--ca2:#fff;--cg:#555;--cg2:#aaa;--cbg:#fff}.t-mono .wm{display:none}.t-mono .md,.t-mono .rk{filter:grayscale(1)}.t-mono .chd img{filter:grayscale(1);box-shadow:0 0 0 1.2mm #fff,0 0 0 2mm #555}</style>`;
   function certHTML(c) {
     const s = c.snap, C = CT[c.type] || CT.part; const ps = s.sex === 'लड़की' ? 'पुत्री' : 'पुत्र';
     const who = `<span class="nm">${esc(s.name)}</span>, ${ps} श्री <b>${esc(s.father || '……………')}</b>, <b>${esc(clsName(s.cls))}</b>`;
@@ -816,13 +838,13 @@
     const m = MEDAL[c.rank] || DEF_MEDAL; const medalTxt = c.rank && RANKS.indexOf(c.rank) < 3 ? c.rank : '★';
     const rk = c.rank ? `<div class="rk" style="background:linear-gradient(180deg,${m[0]},${m[1]});color:${m[3]};border:.5mm solid ${m[2]}">${esc(c.rank)} स्थान</div>` : '';
     const logo = SCHOOL.logo ? esc(SCHOOL.logo) : '';
-    return `<div class="ce"><div class="cb"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="ci">${logo ? `<img class="wm" src="${logo}" alt="">` : ''}<span class="cno">क्रमांक: ${esc(c.no)}</span>${qrBlock(c.vc, 'qrb')}<span class="cdt">दिनांक: ${fd(c.date)}</span>
+    return `<div class="ce ${thc()}"><div class="cb"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="ci">${logo ? `<img class="wm" src="${logo}" alt="">` : ''}<span class="cno">क्रमांक: ${esc(c.no)}</span>${qrBlock(c.vc, 'qrb')}<span class="cdt">दिनांक: ${fd(c.date)}</span>
       <div class="chd">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>${esc(SCHOOL.name)}</b><small>${esc(SCHOOL.place || '')}</small></div></div>
       <div class="ct">${esc(C.t)}</div><div class="cen">${esc(C.en)}</div><div class="orn"><span></span><i>✦ ❖ ✦</i><span></span></div>${rk}
       <div class="cx">प्रमाणित किया जाता है कि ${who} ${body}<br>हम उसके उज्ज्वल भविष्य की कामना करते हैं।</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ''}
       <div class="cf">${sig('कक्षा अध्यापक', 't', 'sg')}<div class="md" style="background:radial-gradient(circle at 35% 30%,${m[0]},${m[1]} 55%,${m[2]});color:${m[3]};box-shadow:0 0 0 1.3mm #fff,0 0 0 2.1mm ${m[2]}"><i></i>${esc(medalTxt)}</div>${sig('प्रधानाचार्य', 'p', 'sg')}</div></div></div></div>`;
   }
-  function printCerts(list) { if (!list.length) return; printWith(async () => { await ensureVerify(list); return CERT_CSS + QR_CSS + list.map(certHTML).join(''); }, list.length === 1 ? 'प्रमाण-पत्र ' + list[0].snap.name : list.length + ' प्रमाण-पत्र'); }
+  function printCerts(list) { if (!list.length) return; printWith(async () => { await ensureVerify(list); return CERT_CSS + QR_CSS + list.map(certHTML).join(''); }, list.length === 1 ? 'प्रमाण-पत्र ' + list[0].snap.name : list.length + ' प्रमाण-पत्र', { theme: 'cert' }); }
 
   function rcNoteForm(sid) {
     const s = DB.students[sid]; if (!s) return; const k = sessionLabel(); const n = (s.rcard || {})[k] || { r: '', q: {} };
@@ -891,7 +913,7 @@
   }
   async function printReports(list) {
     if (!list.length || !list[0]) { toast('इस कक्षा में कोई छात्र नहीं।'); return; }
-    printWith(async () => { toast('रिपोर्ट कार्ड तैयार हो रहे हैं…'); const A = await attOf(list); const pages = []; for (const s of list) pages.push(reportHTML(s, await photoUrl(s.id), A[s.id])); return RC_CSS + pages.join(''); }, list.length === 1 ? 'रिपोर्ट कार्ड ' + list[0].name : 'रिपोर्ट कार्ड ' + list[0].cls, { theme: true });
+    printWith(async () => { toast('रिपोर्ट कार्ड तैयार हो रहे हैं…'); const A = await attOf(list); const pages = []; for (const s of list) pages.push(reportHTML(s, await photoUrl(s.id), A[s.id])); return RC_CSS + pages.join(''); }, list.length === 1 ? 'रिपोर्ट कार्ड ' + list[0].name : 'रिपोर्ट कार्ड ' + list[0].cls, { theme: 'rc' });
   }
 
 
@@ -949,8 +971,8 @@
         if (bad) { toast('कुछ अंक पूर्णांक से ज़्यादा या शून्य से कम हैं।'); return; }
         save('exams.json'); toast(ex.published ? 'अंक सेव हुए। वेबसाइट पर बदलने के लिए "परिणाम अपडेट करें" दबाएँ।' : 'अंक सेव हुए।'); draw(); return;
       }
-      case 'ms': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const r = rows.find(x => x.s.id === id); return printWith(() => docHead() + marksheetHTML(ex, r, tot), 'अंकपत्र ' + r.s.name); }
-      case 'msAll': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const f = rows.filter(r => r.filled); if (!f.length) { toast('पहले अंक भरें।'); return; } return printWith(() => docHead() + f.map(r => marksheetHTML(ex, r, tot)).join('<div style="page-break-after:always"></div>'), 'अंकपत्र ' + ex.name); }
+      case 'ms': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const r = rows.find(x => x.s.id === id); return printWith(() => docHead() + marksheetHTML(ex, r, tot), 'अंकपत्र ' + r.s.name, { theme: 'ms' }); }
+      case 'msAll': { const ex = EX.exams[ui.exam]; const { rows, tot } = examCalc(ex); const f = rows.filter(r => r.filled); if (!f.length) { toast('पहले अंक भरें।'); return; } return printWith(() => docHead() + f.map(r => marksheetHTML(ex, r, tot)).join('<div style="page-break-after:always"></div>'), 'अंकपत्र ' + ex.name, { theme: 'ms' }); }
       case 'pubRes': { const ex = EX.exams[ui.exam]; t.disabled = true; t.textContent = 'प्रकाशित हो रहा है…'; try { const miss = await publishResult(ex); toast('परिणाम वेबसाइट पर भेज दिया। 1–3 मिनट में दिखेगा।' + (miss ? ` (${miss} बच्चों का रोल नंबर नहीं है, उनका परिणाम नहीं दिखेगा)` : ''), 6000); } catch (err) { toast(err.message, 6000); } draw(); return; }
       case 'unpubRes': { const ex = EX.exams[ui.exam]; return confirmBox('यह परिणाम वेबसाइट से हटेगा।', async () => { try { await unpublish(ex); toast('वेबसाइट से हटा दिया।'); } catch (err) { toast(err.message, 6000); } draw(); }); }
       case 'stNew': return staffForm();
