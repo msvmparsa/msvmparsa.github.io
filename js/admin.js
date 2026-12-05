@@ -10,7 +10,7 @@
    ========================================================================== */
 'use strict';
 (function () {
-  const { $, esc, td, fd, uid, clone, K, ls, toast, hashFor, siteRepo, token, gh, commit, readSiteJSON, readImage, readRaw, openEd, closeEd, fv, confirmBox, DEMO } = M;
+  const { V, $, esc, td, fd, uid, clone, K, ls, toast, hashFor, siteRepo, token, gh, commit, readSiteJSON, readImage, readRaw, openEd, closeEd, fv, confirmBox, DEMO } = M;
   const DEF_CLASSES = ['नर्सरी', 'एलकेजी', 'यूकेजी', 'कक्षा 1', 'कक्षा 2', 'कक्षा 3', 'कक्षा 4', 'कक्षा 5', 'कक्षा 6', 'कक्षा 7', 'कक्षा 8'];
   const SECTION_NAMES = { ticker: 'चलती सूचना पट्टी', stats: 'आँकड़े (छात्र, शिक्षक…)', about: 'परिचय + प्रधानाचार्य संदेश', facilities: 'विशेषताएँ', toppers: 'होनहार विद्यार्थी', teachers: 'शिक्षक', events: 'कार्यक्रम', homework: 'गृहकार्य', timetable: 'समय-सारणी', results: 'परीक्षा परिणाम', gallery: 'गैलरी', downloads: 'डाउनलोड', admission: 'प्रवेश फ़ॉर्म', contact: 'संपर्क' };
   const PRESETS = [['शाही नीला', '#1640a8', '#d32a1f', '#f7c21a'], ['केसरिया', '#b3261e', '#1f5f8b', '#f5c518'], ['हरा-भरा', '#1f6f43', '#c2410c', '#f2b632'], ['बैंगनी', '#4b2c83', '#d63a4a', '#f7c21a'], ['समुद्री', '#0f5e75', '#c2410c', '#ffd23f'], ['मैरून', '#7a1f2b', '#b45309', '#f2d16b']];
@@ -166,7 +166,7 @@
 
   /* ---------------- school ---------------- */
   function vSchool() {
-    const S = D.school; const f = (k, l, ph, type) => `<label>${l}<input name="${k}" value="${esc(S[k])}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${type ? `type="${type}"` : ''}></label>`;
+    const S = D.school; const f = (k, l, ph, type) => `<label>${l}<input name="${k}" value="${esc(S[k])}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${type === 'tel' ? 'inputmode="tel" data-v="mob" maxlength="14"' : type ? `type="${type}"` : ''}></label>`;
     const img = (k, l, kind) => `<div>${S[k] ? `<img class="preview cp-prev ${M.CROP[kind][1] ? 'round' : 'wide'}" data-for="${k}" src="${esc(imgUrl(S[k]))}" alt="">` : ''}<div class="phrow"><label>${l}<input type="file" name="${k}" accept="image/*" data-crop="${kind}"></label>${S[k] ? `<button type="button" class="btn btn-line btn-sm" data-recrop="${k}" data-src="${esc(imgUrl(S[k]))}">फ़ोटो सेट करें</button>` : ''}</div></div>`;
     return `<form class="card" id="schoolForm"><h2>विद्यालय की जानकारी</h2>
       <div class="grid2">${f('name', 'विद्यालय का नाम (हिंदी)')}${f('nameEn', 'School name (English)', 'Ma Sarswati Vidya Mandir')}${f('place', 'स्थान (हिंदी)')}${f('placeEn', 'Place (English)', 'Parsa Sarua Chowk')}${f('tagline', 'टैगलाइन (हिंदी)', 'बेहतर कल के लिए शिक्षा')}${f('taglineEn', 'Tagline (English)', 'Education for a Better Tomorrow')}${f('classes', 'कक्षाएँ (वेबसाइट पर)', 'जैसे: नर्सरी से कक्षा 8 तक')}${f('established', 'स्थापना वर्ष', 'जैसे: 2010')}${f('timing', 'विद्यालय का समय', 'जैसे: सुबह 8 से दोपहर 2 बजे')}</div>
@@ -350,7 +350,9 @@
     e.preventDefault(); const f = e.target; const g = n => f.elements[n];
     if (f.id === 'schoolForm') {
       const S = D.school;
+      if (!V.showErrs(f, [['name', !g('name').value.trim() ? 'विद्यालय का नाम ज़रूरी है' : false], ['phone', g('phone').value.trim() && !V.mobOk(g('phone').value) ? 'सही 10 अंकों का मोबाइल नंबर लिखें' : false], ['whatsapp', g('whatsapp').value.trim() && !V.mobOk(g('whatsapp').value) ? 'सही 10 अंकों का WhatsApp नंबर लिखें' : false], ['email', g('email').value.trim() && !V.emailOk(g('email').value) ? 'ईमेल सही नहीं है (जैसे name@gmail.com)' : false]], $('#sErr'))) return;
       ['name', 'nameEn', 'place', 'placeEn', 'tagline', 'taglineEn', 'classes', 'established', 'timing', 'about', 'phone', 'whatsapp', 'email', 'address', 'principal', 'principalMsg', 'admissionText', 'footerText'].forEach(k => S[k] = g(k).value.trim());
+      ['phone', 'whatsapp'].forEach(k => { if (S[k]) S[k] = V.normMob(S[k]); });
       for (const k of ['facebook', 'youtube', 'instagram']) { const v = g(k).value.trim(); if (v && !/^https:\/\//.test(v)) { $('#sErr').textContent = 'सोशल मीडिया लिंक https:// से शुरू होना चाहिए।'; return; } S[k] = v; }
       const mu = g('mapUrl').value.trim(); if (mu && !/^https:\/\//.test(mu)) { $('#sErr').textContent = 'नक्शे का लिंक https:// से शुरू होना चाहिए।'; return; } S.mapUrl = mu;
       S.admissionOpen = g('admissionOpen').checked;

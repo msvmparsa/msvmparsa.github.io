@@ -11,7 +11,7 @@
    ========================================================================== */
 'use strict';
 (function () {
-  const { $, esc, p2, ymd, td, MON, fd, rs, uid, K, ls, toast, gh, commit, readSiteJSON, PS, pLoad, pChanged, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa, DEMO, romanize, nameMatch } = M;
+  const { V, $, esc, p2, ymd, td, MON, fd, rs, uid, K, ls, toast, gh, commit, readSiteJSON, PS, pLoad, pChanged, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa, DEMO, romanize, nameMatch } = M;
   const DEF_CLASSES = ['नर्सरी', 'एलकेजी', 'यूकेजी', 'कक्षा 1', 'कक्षा 2', 'कक्षा 3', 'कक्षा 4', 'कक्षा 5', 'कक्षा 6', 'कक्षा 7', 'कक्षा 8'];
   const EXP_CATS = ['बिजली', 'किताबें / स्टेशनरी', 'मरम्मत / निर्माण', 'कार्यक्रम', 'किराया', 'वाहन', 'अन्य खर्च'];
   const INC_CATS = ['दान / अनुदान', 'किताब / ड्रेस बिक्री', 'अन्य आय'];
@@ -233,29 +233,55 @@
     <p class="help">${list.length} छात्र</p>
     ${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>प्र.सं.</th><th>नाम</th><th>पिता</th><th>कक्षा</th><th>रोल</th><th>मोबाइल</th><th class="n">बकाया</th></tr></thead><tbody>${list.map(s => { const f = fee(s); return `<tr class="click" data-stu="${esc(s.id)}"><td>${esc(s.sr)}</td><td><b>${esc(s.name || s.nameEn)}</b>${s.status === 'left' ? ' <span class="badge">छोड़ा</span>' : ''}${s.nameEn && s.name ? `<span class="nm-en">${esc(s.nameEn)}</span>` : ''}</td><td>${esc(s.father || s.fatherEn)}</td><td>${esc(s.cls)}</td><td>${esc(s.roll)}</td><td>${esc(s.mob)}</td><td class="n ${f.due > 0 ? 'due' : 'paid'}">${f.due > 0 ? rs(f.due) : 'पूरा जमा'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">कोई छात्र नहीं मिला।</p>'}</section>`;
   }
+  function checkStudent(s) {
+    const f = $('#edForm'), today = td(), others = Object.values(DB.students).filter(x => x.id !== (s && s.id));
+    const name = fv('name') || fv('nameEn'), father = fv('father') || fv('fatherEn');
+    const dob = fv('dob'), adm = fv('adm'), mob = fv('mob'), ad = V.digits(fv('aadhar')), sr = fv('sr'), roll = fv('roll');
+    const age = dob ? (new Date(adm || today) - new Date(dob)) / 31557600000 : 0;
+    const num = k => { const v = fv(k); return v !== '' && (isNaN(+v) || +v < 0) ? 'सही रक़म लिखें (0 या उससे ज़्यादा)' : false; };
+    const nameBad = v => /\d/.test(v) ? 'नाम में अंक (0-9) नहीं होने चाहिए' : v.replace(/\s/g, '').length < 2 ? 'पूरा नाम लिखें' : false;
+    const dupAd = ad && others.find(x => V.digits(x.aadhar) === ad), dupSr = sr && others.find(x => String(x.sr) === sr), dupRoll = roll && others.find(x => x.status !== 'left' && x.cls === fv('cls') && String(x.roll) === roll);
+    return V.showErrs(f, [
+      ['name', !name ? 'छात्र का नाम लिखना ज़रूरी है' : nameBad(name)],
+      ['father', !father ? 'पिता का नाम लिखना ज़रूरी है' : nameBad(father)],
+      ['mother', fv('mother') && /\d/.test(fv('mother')) ? 'नाम में अंक नहीं होने चाहिए' : false],
+      ['cls', !fv('cls') ? 'कक्षा चुनें' : false],
+      ['sex', !fv('sex') ? 'लड़का या लड़की चुनें' : false],
+      ['sr', !sr ? 'प्रवेश संख्या लिखें' : dupSr ? `यह प्रवेश संख्या पहले से ${dupSr.name} की है` : false],
+      ['roll', roll && !/^\d{1,4}$/.test(roll) ? 'रोल नंबर सिर्फ़ अंकों में' : dupRoll ? `${fv('cls')} में रोल ${roll} पहले से ${dupRoll.name} का है` : false],
+      ['dob', !dob ? 'जन्म तिथि चुनें' : dob > today ? 'जन्म तिथि आज के बाद की नहीं हो सकती' : age < 2 ? 'बच्चे की उम्र 2 साल से कम आ रही है — तिथि जाँचें' : age > 20 ? 'बच्चे की उम्र 20 साल से ज़्यादा आ रही है — तिथि जाँचें' : false],
+      ['adm', !adm ? 'प्रवेश तिथि चुनें' : adm > today ? 'प्रवेश तिथि आज के बाद की नहीं हो सकती' : false],
+      ['mob', !mob ? 'मोबाइल नंबर ज़रूरी है (फीस, हाज़िरी की सूचना के लिए)' : !V.mobOk(mob) ? 'सही 10 अंकों का मोबाइल नंबर लिखें (6, 7, 8 या 9 से शुरू)' : false],
+      ['aadhar', ad && ad.length !== 12 ? `आधार में 12 अंक होते हैं, अभी ${ad.length} हैं` : ad && !V.aadhaarOk(ad) ? 'यह आधार नंबर ग़लत है — एक-एक अंक दोबारा जाँचें' : dupAd ? `यह आधार नंबर पहले से ${dupAd.name} (${dupAd.cls}) का है` : false],
+      ['addr', fv('addr').length < 3 ? 'पता / गाँव लिखें' : false],
+      ['admFee', num('admFee')], ['fee', num('fee')], ['prev', num('prev')],
+      ['disc', num('disc') || (+fv('disc') > (+fv('fee') || 0) && +fv('disc') > 0 ? 'छूट मासिक फीस से ज़्यादा नहीं हो सकती' : false)]
+    ], $('#edErr'));
+  }
   function admitForm(s) {
     const isNew = !s; s = s || { cls: ui.cls || classes()[0], adm: td(), admFee: '', fee: '', prev: 0, sex: '', cat: '' };
     const nextSr = Object.values(DB.students).reduce((m, x) => Math.max(m, +x.sr || 0), 0) + 1;
-    openEd(`<h2 style="margin:0">${isNew ? 'नया प्रवेश' : 'जानकारी बदलें'}</h2><div class="grid2">
-      <label>कक्षा *<select name="cls">${clsOpts(s.cls)}</select></label><label>लिंग<select name="sex">${['', 'लड़का', 'लड़की'].map(x => `<option ${x === s.sex ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
-      <div class="namepair"><label>छात्र का नाम (हिंदी) *<input name="name" value="${esc(s.name)}" placeholder="जैसे: आरव कुमार"></label><button type="button" class="btn btn-line" data-x="tr1" title="हिंदी नाम से English बनाएँ">हिंदी → English</button><label>Student name (English)<input name="nameEn" value="${esc(s.nameEn)}" placeholder="e.g. Aarav Kumar" autocapitalize="words"></label></div>
-      <div class="namepair"><label>पिता का नाम (हिंदी)<input name="father" value="${esc(s.father)}"></label><button type="button" class="btn btn-line" data-x="tr2">हिंदी → English</button><label>Father's name (English)<input name="fatherEn" value="${esc(s.fatherEn)}" autocapitalize="words"></label></div><div class="grid2">
-      <label>प्रवेश संख्या (S.R.)<input name="sr" value="${esc(s.sr || (isNew ? nextSr : ''))}"></label><label>रोल नंबर<input name="roll" inputmode="numeric" value="${esc(s.roll)}"></label>
-      <label>जन्म तिथि<input type="date" name="dob" value="${esc(s.dob)}"></label><label>माता का नाम<input name="mother" value="${esc(s.mother)}"></label>
-      <label>मोबाइल<input name="mob" inputmode="tel" value="${esc(s.mob)}"></label><label>आधार नंबर<input name="aadhar" inputmode="numeric" value="${esc(s.aadhar)}"></label>
+    openEd(`<h2 style="margin:0">${isNew ? 'नया प्रवेश' : 'जानकारी बदलें'}</h2><p class="req-note"><b class="req">*</b> वाले खाने भरना ज़रूरी है।</p><div class="grid2">
+      <label>कक्षा <b class="req">*</b><select name="cls">${clsOpts(s.cls)}</select></label><label>लिंग <b class="req">*</b><select name="sex">${['', 'लड़का', 'लड़की'].map(x => `<option ${x === s.sex ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+      <div class="namepair"><label>छात्र का नाम (हिंदी) <b class="req">*</b><input name="name" value="${esc(s.name)}" placeholder="जैसे: आरव कुमार"></label><button type="button" class="btn btn-line" data-x="tr1" title="हिंदी नाम से English बनाएँ">हिंदी → English</button><label>Student name (English)<input name="nameEn" value="${esc(s.nameEn)}" placeholder="e.g. Aarav Kumar" autocapitalize="words"></label></div>
+      <div class="namepair"><label>पिता का नाम (हिंदी) <b class="req">*</b><input name="father" value="${esc(s.father)}"></label><button type="button" class="btn btn-line" data-x="tr2">हिंदी → English</button><label>Father's name (English)<input name="fatherEn" value="${esc(s.fatherEn)}" autocapitalize="words"></label></div><div class="grid2">
+      <label>प्रवेश संख्या (S.R.) <b class="req">*</b><input name="sr" value="${esc(s.sr || (isNew ? nextSr : ''))}"></label><label>रोल नंबर<input name="roll" inputmode="numeric" value="${esc(s.roll)}"></label>
+      <label>जन्म तिथि <b class="req">*</b><input type="date" name="dob" max="${td()}" value="${esc(s.dob)}"></label><label>माता का नाम<input name="mother" value="${esc(s.mother)}"></label>
+      <label>मोबाइल (माता-पिता) <b class="req">*</b><input name="mob" inputmode="tel" data-v="mob" maxlength="14" placeholder="10 अंक, जैसे 9876543210" value="${esc(s.mob)}"></label><label>आधार नंबर (चाहें तो)<input name="aadhar" inputmode="numeric" data-v="aadhaar" maxlength="14" placeholder="1234 5678 9012" value="${esc(V.fmtAadhaar(s.aadhar))}"></label>
       <label>वर्ग<select name="cat">${['', 'सामान्य', 'पिछड़ा वर्ग (OBC)', 'अनुसूचित जाति (SC)', 'अनुसूचित जनजाति (ST)', 'अन्य'].map(x => `<option ${x === s.cat ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>धर्म<input name="rel" value="${esc(s.rel)}"></label>
-      <label>प्रवेश तिथि<input type="date" name="adm" value="${esc(s.adm)}"></label><label>पिछला विद्यालय<input name="prevSchool" value="${esc(s.prevSchool)}"></label>
+      <label>प्रवेश तिथि <b class="req">*</b><input type="date" name="adm" max="${td()}" value="${esc(s.adm)}"></label><label>पिछला विद्यालय<input name="prevSchool" value="${esc(s.prevSchool)}"></label>
       <label>प्रवेश शुल्क (₹)<input name="admFee" type="number" min="0" inputmode="numeric" value="${esc(s.admFee)}"></label><label>मासिक फीस (₹)<input name="fee" type="number" min="0" inputmode="numeric" value="${esc(s.fee)}"></label>
       <label>मासिक छूट (₹)<input name="disc" type="number" min="0" inputmode="numeric" value="${esc(s.disc || '')}" placeholder="जैसे भाई-बहन की छूट"></label><label>पिछला बकाया (₹)<input name="prev" type="number" min="0" inputmode="numeric" value="${esc(s.prev)}"></label></div>
-      <label>पता / गाँव<textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
+      <label>पता / गाँव <b class="req">*</b><textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
       ${PHOTO[s.id] ? `<img class="preview cp-prev" data-for="photo" src="${PHOTO[s.id]}" alt="">` : ''}<div class="phrow"><label>फ़ोटो (ID कार्ड के लिए)<input type="file" name="photo" accept="image/*" data-crop="id"></label>${PHOTO[s.id] ? `<button type="button" class="btn btn-line btn-sm" data-recrop="photo" data-src="${PHOTO[s.id]}">फ़ोटो सेट करें</button>` : ''}</div>
       <p class="err" id="edErr"></p><div class="row"><button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-blue">${isNew ? 'प्रवेश करें' : 'सेव करें'}</button></div>`,
       async a => {
         if (a === 'tr1' || a === 'tr2') { const [h, e] = a === 'tr1' ? ['name', 'nameEn'] : ['father', 'fatherEn']; const v = fv(h); if (v) $('#edForm [name=' + e + ']').value = romanize(v); return; }
         if (a === 'cancel') return closeEd(); if (a !== 'save') return;
-        if (!fv('name') && !fv('nameEn')) { $('#edErr').textContent = 'छात्र का नाम (हिंदी या English) लिखें।'; return; }
+        if (!checkStudent(s)) return;
         const n = Object.assign({}, s, { id: s.id || uid(), pay: s.pay || [], status: s.status || 'active' });
         ['name', 'nameEn', 'cls', 'sr', 'roll', 'sex', 'dob', 'father', 'fatherEn', 'mother', 'mob', 'aadhar', 'cat', 'rel', 'adm', 'prevSchool', 'addr'].forEach(k => n[k] = fv(k));
+        n.mob = V.normMob(n.mob); n.aadhar = V.digits(n.aadhar);
         if (!n.name) n.name = n.nameEn; if (n.name && !n.nameEn && /[\u0900-\u097F]/.test(n.name)) n.nameEn = romanize(n.name); if (n.father && !n.fatherEn && /[\u0900-\u097F]/.test(n.father)) n.fatherEn = romanize(n.father);
         ['admFee', 'fee', 'prev', 'disc'].forEach(k => n[k] = +fv(k) || 0);
         const pin = $('#edForm [name=photo]'); const f = pin.files[0] || pin._crop;
@@ -267,7 +293,7 @@
   document.addEventListener('focusout', e => { const t = e.target; if (!t.closest || !t.closest('#edForm')) return; const pair = { name: 'nameEn', father: 'fatherEn' }[t.name]; if (!pair) return; const en = $('#edForm [name=' + pair + ']'); if (en && !en.value.trim() && /[\u0900-\u097F]/.test(t.value)) en.value = romanize(t.value.trim()); });
   async function stuView(id) {
     const s = DB.students[id]; if (!s) return; const f = fee(s);
-    const info = [['प्रवेश संख्या', s.sr], ['कक्षा', s.cls], ['रोल', s.roll], ['लिंग', s.sex], ['पिता', [s.father, s.fatherEn].filter(Boolean).join(' / ')], ['माता', s.mother], ['जन्म तिथि', fd(s.dob)], ['मोबाइल', s.mob], ['आधार', s.aadhar], ['वर्ग', s.cat], ['प्रवेश तिथि', fd(s.adm)], ['पिछला विद्यालय', s.prevSchool], ['पता', s.addr], ['छोड़ने की तिथि', s.status === 'left' ? fd(s.left) : ''], ['TC संख्या', s.tcNo]].filter(x => x[1]);
+    const info = [['प्रवेश संख्या', s.sr], ['कक्षा', s.cls], ['रोल', s.roll], ['लिंग', s.sex], ['पिता', [s.father, s.fatherEn].filter(Boolean).join(' / ')], ['माता', s.mother], ['जन्म तिथि', fd(s.dob)], ['मोबाइल', s.mob], ['आधार', V.fmtAadhaar(s.aadhar)], ['वर्ग', s.cat], ['प्रवेश तिथि', fd(s.adm)], ['पिछला विद्यालय', s.prevSchool], ['पता', s.addr], ['छोड़ने की तिथि', s.status === 'left' ? fd(s.left) : ''], ['TC संख्या', s.tcNo]].filter(x => x[1]);
     const mo = td().slice(0, 7); const A = await att(mo); let P = 0, T = 0; Object.values(A.days).forEach(d => { const v = d[s.cls] && d[s.cls][s.id]; if (v) { T++; if (v !== 'A') P++; } });
     const ph = await photoUrl(id);
     openEd(`<div class="sv-head">${ph ? `<img src="${ph}" alt="">` : ''}<div><h2 style="margin:0">${esc(s.name)} ${s.status === 'left' ? '<span class="badge">विद्यालय छोड़ा</span>' : ''}</h2>${s.nameEn ? `<b style="color:var(--p)">${esc(s.nameEn)}</b>` : ''}<p class="help" style="margin:0">${esc(s.cls)} · ${MON[new Date().getMonth()]} में हाज़िरी: ${T ? `${P}/${T} दिन (${Math.round(P * 100 / T)}%)` : '—'}</p></div></div>
@@ -460,15 +486,16 @@
   }
   function staffForm(s) {
     const isNew = !s; s = s || { join: td() };
-    openEd(`<h2 style="margin:0">${isNew ? 'नया स्टाफ़' : 'जानकारी बदलें'}</h2><div class="grid2"><label>नाम *<input name="name" required value="${esc(s.name)}"></label><label>पद<input name="post" value="${esc(s.post)}" placeholder="जैसे: सहायक शिक्षक"></label><label>विषय<input name="subject" value="${esc(s.subject)}"></label><label>योग्यता<input name="qual" value="${esc(s.qual)}"></label><label>मोबाइल<input name="mob" inputmode="tel" value="${esc(s.mob)}"></label><label>मासिक वेतन (₹)<input name="salary" type="number" min="0" inputmode="numeric" value="${esc(s.salary)}"></label><label>नियुक्ति तिथि<input type="date" name="join" value="${esc(s.join)}"></label><label>बैंक खाता / UPI<input name="bank" value="${esc(s.bank)}"></label></div><label>पता<textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
+    openEd(`<h2 style="margin:0">${isNew ? 'नया स्टाफ़' : 'जानकारी बदलें'}</h2><p class="req-note"><b class="req">*</b> वाले खाने भरना ज़रूरी है।</p><div class="grid2"><label>नाम <b class="req">*</b><input name="name" value="${esc(s.name)}"></label><label>पद <b class="req">*</b><input name="post" value="${esc(s.post)}" placeholder="जैसे: सहायक शिक्षक"></label><label>विषय<input name="subject" value="${esc(s.subject)}"></label><label>योग्यता<input name="qual" value="${esc(s.qual)}"></label><label>मोबाइल <b class="req">*</b><input name="mob" inputmode="tel" data-v="mob" maxlength="14" placeholder="10 अंक" value="${esc(s.mob)}"></label><label>मासिक वेतन (₹) <b class="req">*</b><input name="salary" type="number" min="0" inputmode="numeric" value="${esc(s.salary)}"></label><label>नियुक्ति तिथि <b class="req">*</b><input type="date" name="join" value="${esc(s.join)}"></label><label>बैंक खाता / UPI<input name="bank" value="${esc(s.bank)}"></label></div><label>पता<textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
       <p class="err" id="edErr"></p><div class="row">${isNew ? '' : `<button type="button" class="btn btn-line" data-x="${s.status === 'left' ? 'back' : 'left'}">${s.status === 'left' ? 'फिर से जोड़ें' : 'नौकरी छोड़ी'}</button><button type="button" class="btn btn-x" data-x="del">हटाएँ</button>`}<button type="button" class="btn btn-line" data-x="cancel">रद्द करें</button><button class="btn btn-blue">सेव करें</button></div>`,
       a => {
         if (a === 'cancel') return closeEd();
         if (a === 'left' || a === 'back') { s.status = a === 'left' ? 'left' : 'active'; save('staff.json'); closeEd(); draw(); return; }
         if (a === 'del') return confirmBox(`${s.name} और उनके वेतन का रिकॉर्ड हट जाएगा।`, () => { delete STAFF.staff[s.id]; save('staff.json'); draw(); });
-        if (a !== 'save') return; const name = fv('name'); if (!name) { $('#edErr').textContent = 'नाम लिखें।'; return; }
+        if (a !== 'save') return; const name = fv('name'), sal = fv('salary');
+        if (!V.showErrs($('#edForm'), [['name', !name ? 'नाम लिखना ज़रूरी है' : /\d/.test(name) ? 'नाम में अंक नहीं होने चाहिए' : false], ['post', !fv('post') ? 'पद लिखें (जैसे सहायक शिक्षक)' : false], ['mob', !fv('mob') ? 'मोबाइल नंबर ज़रूरी है' : !V.mobOk(fv('mob')) ? 'सही 10 अंकों का मोबाइल नंबर लिखें' : false], ['salary', sal === '' ? 'मासिक वेतन लिखें' : isNaN(+sal) || +sal < 0 ? 'सही रक़म लिखें' : false], ['join', !fv('join') ? 'नियुक्ति तिथि चुनें' : fv('join') > td() ? 'तिथि आज के बाद की नहीं हो सकती' : false]], $('#edErr'))) return;
         const n = Object.assign({}, s, { id: s.id || uid(), pay: s.pay || [], status: s.status || 'active' });
-        ['name', 'post', 'subject', 'qual', 'mob', 'join', 'bank', 'addr'].forEach(k => n[k] = fv(k)); n.salary = +fv('salary') || 0;
+        ['name', 'post', 'subject', 'qual', 'mob', 'join', 'bank', 'addr'].forEach(k => n[k] = fv(k)); n.mob = V.normMob(n.mob); n.salary = +fv('salary') || 0;
         STAFF.staff[n.id] = n; save('staff.json'); closeEd(); draw();
       });
   }

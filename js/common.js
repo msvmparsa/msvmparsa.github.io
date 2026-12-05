@@ -581,8 +581,57 @@ window.M = (function () {
     setTimeout(() => { window.print(); document.title = t; setTimeout(() => { if (box.dataset.id === id && !matchMedia('print').matches) done(); }, 1500); }, 250);
   }
   function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  /* ---------------- जाँच (validation): मोबाइल, आधार, ज़रूरी खाने ---------------- */
+  const digits = v => String(v == null ? '' : v).replace(/[^\d०-९]/g, '').replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d));
+  function normMob(v) { let d = digits(v); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); else if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return d; }
+  const mobOk = v => /^[6-9]\d{9}$/.test(normMob(v));
+  const VD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+  const VP = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+  function aadhaarOk(v) { const d = digits(v); if (!/^[2-9]\d{11}$/.test(d) || /^(\d)\1+$/.test(d)) return false; let c = 0; d.split('').reverse().forEach((x, i) => { c = VD[c][VP[i % 8][+x]]; }); return c === 0; }
+  const fmtAadhaar = v => digits(v).slice(0, 12).replace(/(\d{4})(?=\d)/g, '$1 ');
+  const emailOk = v => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v || '').trim());
+  function vMsg(inp, text, ok) {
+    const lab = inp.closest('label') || inp.parentNode; let m = lab.querySelector('.vmsg');
+    if (!text) { if (m) m.remove(); return; }
+    if (!m) { m = document.createElement('span'); m.className = 'vmsg'; lab.appendChild(m); }
+    m.textContent = text; m.className = 'vmsg ' + (ok ? 'ok' : 'bad');
+  }
+  function liveCheck(inp) {
+    const t = inp.dataset.v, raw = inp.value; if (!t) return;
+    inp.closest('label') && inp.closest('label').classList.remove('f-err');
+    if (t === 'mob') {
+      if (/^\s*\+91[\s-]?/.test(raw)) inp.value = digits(raw.replace(/^\s*\+91[\s-]?/, '')).slice(0, 10);
+      else if (/[+\s-]/.test(raw) || raw.length > 10) { const n = normMob(raw); if (n.length <= 10) inp.value = n; } else if (/\D/.test(raw)) inp.value = digits(raw).slice(0, 10);
+      const d = inp.value;
+      if (!d) return vMsg(inp, '');
+      if (!/^[6-9]/.test(d)) return vMsg(inp, 'मोबाइल नंबर 6, 7, 8 या 9 से शुरू होता है');
+      if (d.length < 10) return vMsg(inp, `${d.length}/10 अंक — ${10 - d.length} और लिखें`);
+      return vMsg(inp, '✓ सही नंबर', true);
+    }
+    if (t === 'aadhaar') {
+      const pos = inp.selectionStart, before = raw.slice(0, pos).replace(/\D/g, '').length;
+      inp.value = fmtAadhaar(raw); const d = digits(inp.value);
+      try { let p = 0, n = 0; while (p < inp.value.length && n < before) { if (/\d/.test(inp.value[p])) n++; p++; } inp.setSelectionRange(p, p); } catch (e) {}
+      if (!d) return vMsg(inp, '');
+      if (d.length < 12) return vMsg(inp, `${d.length}/12 अंक`);
+      return aadhaarOk(d) ? vMsg(inp, '✓ आधार नंबर सही लगता है', true) : vMsg(inp, '✗ यह आधार नंबर ग़लत है — एक-एक अंक दोबारा जाँचें');
+    }
+  }
+  document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.v) liveCheck(e.target); else { const l = e.target.closest && e.target.closest('label.f-err'); if (l) { l.classList.remove('f-err'); const m = l.querySelector('.vmsg.bad'); if (m && !e.target.dataset.v) m.remove(); } } }, true);
+  document.addEventListener('change', e => { const l = e.target.closest && e.target.closest('label.f-err'); if (l && !e.target.dataset.v) { l.classList.remove('f-err'); const m = l.querySelector('.vmsg.bad'); if (m) m.remove(); } }, true);
+  /* checks = [[name, message-or-false], ...]; पहली ग़लती पर फ़ोकस, सारी ग़लतियाँ लाल दिखती हैं */
+  function showErrs(form, checks, errEl) {
+    form.querySelectorAll('label.f-err').forEach(l => l.classList.remove('f-err'));
+    const bad = checks.filter(c => c[1]);
+    bad.forEach(([n, msg]) => { const el = form.querySelector(`[name="${n}"]`); if (!el) return; const l = el.closest('label'); if (l) l.classList.add('f-err'); vMsg(el, msg); });
+    if (errEl) errEl.textContent = bad.length ? (bad.length === 1 ? bad[0][1] : `${bad.length} खानों में सुधार चाहिए (लाल रंग में दिखाए गए हैं)।`) : '';
+    if (bad.length) { const el = bad.map(b => form.querySelector(`[name="${b[0]}"]`)).filter(Boolean).sort((x, y) => x.compareDocumentPosition(y) & 4 ? -1 : 1)[0]; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.focus({ preventScroll: true }), 300); } }
+    return !bad.length;
+  }
+  const V = { digits, normMob, mobOk, aadhaarOk, fmtAadhaar, emailOk, showErrs, liveCheck };
+
   const csv = rows => '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const wa = (mob, text) => { const d = String(mob || '').replace(/\D/g, ''); return 'https://wa.me/' + (d.length === 10 ? '91' + d : d.length >= 11 ? d : '') + '?text=' + encodeURIComponent(text); };
 
-  return { isLiveDemo, clearDemoStore, toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
+  return { V, isLiveDemo, clearDemoStore, toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
 })();
