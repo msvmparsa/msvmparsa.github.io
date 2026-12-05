@@ -16,10 +16,10 @@
   const PRESETS = [['शाही नीला', '#1640a8', '#d32a1f', '#f7c21a'], ['केसरिया', '#b3261e', '#1f5f8b', '#f5c518'], ['हरा-भरा', '#1f6f43', '#c2410c', '#f2b632'], ['बैंगनी', '#4b2c83', '#d63a4a', '#f7c21a'], ['समुद्री', '#0f5e75', '#c2410c', '#ffd23f'], ['मैरून', '#7a1f2b', '#b45309', '#f2d16b']];
   const FONTS = [['poppins', 'Poppins (आधुनिक, फ़ोटो जैसी)'], ['baloo', 'Baloo 2 (गोल, बच्चों जैसी)'], ['tiro', 'Tiro (पारंपरिक)'], ['mukta', 'Mukta (सादी)']];
 
-  let D = null, A = null, HW = null, me = null, tab = 'notices', base = '';
+  let D = null, A = null, HW = null, RES = null, me = null, tab = 'notices', base = '', dropResults = [], extraFiles = [], afterPub = null;
   const pend = {}, removeSet = new Set();
   const snapshot = () => JSON.stringify({ D, A, HW });
-  const dirty = () => snapshot() !== base || Object.keys(pend).length > 0 || removeSet.size > 0;
+  const dirty = () => snapshot() !== base || Object.keys(pend).length > 0 || removeSet.size > 0 || dropResults.length > 0 || extraFiles.length > 0;
   const saveDraft = () => { ls.set(K.draft, snapshot()); drawBar(); };
   const imgUrl = p => { if (pend[p] && pend[p].url) return pend[p].url; if (DEMO() && p) { const o = ls.get('msvm.demo.site:' + p); if (o) return (/\.pdf$/i.test(p) ? 'data:application/pdf;base64,' : 'data:image/jpeg;base64,') + o; } return p; };
   const classList = () => (D.school.classList && D.school.classList.length) ? D.school.classList : DEF_CLASSES;
@@ -55,6 +55,7 @@
     try { D = await readSiteJSON('data/site.json'); } catch (e) { toast('site.json लोड नहीं हुई।'); }
     D = D || {};
     try { HW = await readSiteJSON('data/homework.json'); } catch (e) { HW = null; }
+    try { RES = await readSiteJSON('data/results/index.json'); } catch (e) { RES = null; }
     normalize(); base = snapshot();
     const draft = ls.get(K.draft);
     drawShell();
@@ -282,7 +283,12 @@
   /* ---------------- github ---------------- */
   function vGithub() {
     const R = siteRepo(); const t = token();
-    return `${D.demo ? `<section class="card" style="border:2px solid var(--a2)"><h2>वेबसाइट में अभी डेमो (नमूना) जानकारी है</h2><p style="margin-top:0">असली इस्तेमाल से पहले नमूना सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य आदि हटा दें। विद्यालय का नाम, लोगो, फ़ोटो और रंग बने रहेंगे।</p><button class="btn btn-red" data-do="clearDemo">डेमो जानकारी हटाएँ</button></section>` : ''}${DEMO() ? '<section class="card"><h2>अभी डेमो मोड है</h2><p style="margin:0">टोकन जुड़ते ही पैनल असली GitHub से जुड़ जाएगा। डेमो में किए गए बदलाव सिर्फ़ इसी ब्राउज़र में थे।</p></section>' : ''}<section class="card"><h2>GitHub से जोड़ें</h2><p class="help">"प्रकाशित करें" दबाने पर बदलाव सीधे GitHub पर सेव होते हैं और 1–3 मिनट में वेबसाइट पर दिख जाते हैं। टोकन सिर्फ़ इसी फ़ोन/कंप्यूटर में रहता है।</p>
+    const demoLeft = D.demo || D.gallery.some(g => /\/demo-/.test(g.src || '')) || (RES && (RES.exams || []).some(x => /^demo-/.test(x.id)));
+    return `${demoLeft ? `<section class="card" style="border:2px solid var(--a2)"><h2>वेबसाइट में अभी डेमो (नमूना) जानकारी है</h2><p style="margin-top:0">असली इस्तेमाल से पहले नमूना सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य, <b>गैलरी की नमूना फ़ोटो/वीडियो</b> और <b>नमूना परीक्षा परिणाम</b> हटा दें। विद्यालय का नाम, लोगो, मुख्य फ़ोटो और रंग बने रहेंगे।</p><button class="btn btn-red" data-do="clearDemo">डेमो जानकारी हटाएँ</button></section>` : ''}${DEMO() ? '<section class="card"><h2>अभी डेमो मोड है</h2><p style="margin:0">टोकन जुड़ते ही पैनल असली GitHub से जुड़ जाएगा। डेमो में किए गए बदलाव सिर्फ़ इसी ब्राउज़र में थे।</p></section>' : ''}<section class="card" style="border:2px dashed var(--p)"><h2>जाँच (टेस्ट) के लिए डेटा</h2><p style="margin-top:0">एक बटन से पूरी वेबसाइट और छात्र प्रबंधन में नमूना डेटा भरकर देखें, फिर एक बटन से सब हटा दें।</p>
+      <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+       <div class="card" style="margin:0;background:#eef6ff"><h3 style="margin-top:0">➕ सारा टेस्ट डेटा जोड़ें</h3><p class="help" style="margin:0 0 10px">सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य, समय-सारणी, आँकड़े, परीक्षा परिणाम + लगभग 40 छात्र, फीस, हाज़िरी, स्टाफ़-वेतन और हिसाब।</p><button class="btn btn-blue" data-do="testAdd">सारा टेस्ट डेटा जोड़ें</button></div>
+       <div class="card" style="margin:0;background:#fff1f0"><h3 style="margin-top:0">🗑️ सारा डेटा हटाएँ</h3><p class="help" style="margin:0 0 10px">ऊपर की सारी चीज़ें और <b>सारे छात्र, फीस, हाज़िरी, परीक्षा, स्टाफ़, हिसाब</b> हटेंगे।<br><b>बचेंगे:</b> गैलरी की फ़ोटो-वीडियो, सभी फ़ोटो, डाउनलोड वाली फ़ाइलें, विद्यालय का नाम, लोगो, रंग, एडमिन। हटाने से पहले बैकअप फ़ाइल अपने-आप डाउनलोड होगी।</p><button class="btn btn-red" data-do="wipeAll">सारा डेटा हटाएँ</button></div>
+      </div></section><section class="card"><h2>GitHub से जोड़ें</h2><p class="help">"प्रकाशित करें" दबाने पर बदलाव सीधे GitHub पर सेव होते हैं और 1–3 मिनट में वेबसाइट पर दिख जाते हैं। टोकन सिर्फ़ इसी फ़ोन/कंप्यूटर में रहता है।</p>
       <form id="repoForm" class="grid2" style="align-items:end"><label>GitHub यूज़र नाम<input name="owner" value="${esc(R.owner)}" autocapitalize="none"></label><label>वेबसाइट की रिपॉज़िटरी<input name="repo" value="${esc(R.repo)}" autocapitalize="none"></label><label>ब्रांच<input name="branch" value="${esc(R.branch || 'main')}" autocapitalize="none"></label><label>प्राइवेट डेटा रिपॉज़िटरी<input name="data" value="${esc(M.dataRepo().repo)}" autocapitalize="none"></label><button class="btn btn-line">सेव करें</button></form>
       <h3 style="margin-top:22px">टोकन</h3>
       ${t ? `<p class="ok">टोकन जुड़ा हुआ है (…${esc(t.slice(-4))})</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-line btn-sm" data-do="testGh">कनेक्शन जाँचें</button><button class="btn btn-x btn-sm" data-do="rmToken">टोकन हटाएँ</button></div>`
@@ -324,7 +330,9 @@
       case 'pwAdmin': return adminForm(i);
       case 'delAdmin': { const u = A.users[i]; return confirmBox(`${u.name} अब लॉग-इन नहीं कर पाएँगे।`, () => { A.users.splice(i, 1); saveDraft(); draw(); }); }
       case 'rmToken': ls.del(K.token); draw(); return;
-      case 'clearDemo': return confirmBox('सारी नमूना सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य, समय-सारणी, डाउनलोड और आँकड़े हटेंगे। फिर "प्रकाशित करें" दबाएँ।', () => { ['notices', 'teachers', 'toppers', 'events', 'downloads', 'timetable', 'stats'].forEach(k => D[k] = []); HW.items = []; D.custom = []; D.sections = D.sections.filter(x => !/^c-/.test(x.id)); ['principal', 'principalMsg', 'phone', 'whatsapp', 'email', 'facebook', 'youtube', 'established'].forEach(k => D.school[k] = ''); delete D.demo; delete HW.demo; saveDraft(); draw(); toast('हटा दिया। अब "प्रकाशित करें" दबाएँ।'); }, 'हाँ, हटाएँ');
+      case 'testAdd': return confirmBox('पूरी वेबसाइट और छात्र प्रबंधन में नमूना (टेस्ट) डेटा जुड़ेगा और तुरंत प्रकाशित होगा। बाद में "सारा डेटा हटाएँ" से एक बार में हट जाएगा।', testAdd, 'हाँ, जोड़ें');
+      case 'wipeAll': return wipeAsk();
+      case 'clearDemo': return confirmBox('सारी नमूना सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य, समय-सारणी, डाउनलोड और आँकड़े हटेंगे। फिर "प्रकाशित करें" दबाएँ।', () => { ['notices', 'teachers', 'toppers', 'events', 'downloads', 'timetable', 'stats'].forEach(k => D[k] = []); HW.items = []; D.custom = []; D.sections = D.sections.filter(x => !/^c-/.test(x.id)); ['principal', 'principalMsg', 'phone', 'whatsapp', 'email', 'facebook', 'youtube', 'established'].forEach(k => D.school[k] = ''); D.gallery.filter(g => /\/demo-/.test(g.src || '')).forEach(g => { dropFile(g.src); dropFile(g.video); }); D.gallery = D.gallery.filter(g => !/\/demo-/.test(g.src || '')); if (RES) { dropResults = (RES.exams || []).filter(x => /^demo-/.test(x.id)).map(x => x.id); RES.exams = (RES.exams || []).filter(x => !/^demo-/.test(x.id)); } removeSet.add('files/pravesh-form.pdf'); delete D.demo; delete HW.demo; saveDraft(); draw(); toast('हटा दिया। अब "प्रकाशित करें" दबाएँ।'); }, 'हाँ, हटाएँ');
       case 'testGh': $('#ghSt').textContent = 'जाँच रहे हैं…'; Promise.all([gh(''), gh('', {}, true).then(r => r, e => ({ err: e.message }))]).then(([s, p]) => { $('#ghSt').textContent = 'वेबसाइट रिपॉज़िटरी: ठीक। ' + (p.err ? 'प्राइवेट रिपॉज़िटरी: ' + p.err : p.private === false ? 'चेतावनी: डेटा रिपॉज़िटरी Private नहीं है!' : 'प्राइवेट रिपॉज़िटरी: ठीक।'); }).catch(err => $('#ghSt').textContent = err.message); return;
     }
   });
@@ -374,10 +382,45 @@
     if (f.id === 'tokForm') { const t = $('#tok').value.trim(); if (!t) return; ls.set(K.token, t); draw(); $('#ghSt').textContent = 'जाँच रहे हैं…'; gh('').then(() => $('#ghSt').textContent = 'टोकन जुड़ गया। अब "प्रकाशित करें" काम करेगा।').catch(err => { $('#ghSt').textContent = err.message; }); }
   });
 
+  /* ---------------- test data: add all / remove all ---------------- */
+  async function testAdd() {
+    let T; try { const r = await fetch('data/test-data.json?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; T = await r.json(); } catch (e) { toast('टेस्ट डेटा फ़ाइल (data/test-data.json) नहीं मिली। पहले नई फ़ाइलें GitHub पर अपलोड करें।', 6000); return; }
+    const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return M.ymd(d); };
+    const fresh = (arr, k) => arr.map((x, i) => Object.assign({}, x, { id: 'test-' + (x.id || i) }, k ? { [k]: day(i < 2 ? 0 : i - 1) } : {}));
+    const has = (arr, x) => arr.some(y => y.id === x.id);
+    ['notices', 'teachers', 'toppers', 'events'].forEach(k => fresh(T[k] || [], k === 'notices' ? 'date' : '').reverse().forEach(x => { if (!has(D[k], x)) D[k].unshift(x); }));
+    D[ 'events' ].forEach(x => { if (/^test-/.test(x.id) && x.date && x.date < td()) { const d = new Date(); d.setDate(d.getDate() + 10 + D.events.indexOf(x) * 7); x.date = M.ymd(d); } });
+    (T.timetable || []).forEach(t => { if (!D.timetable.some(x => x.cls === t.cls)) D.timetable.push(t); });
+    if (!D.stats.length) D.stats = T.stats || [];
+    if (!D.facilities.length) D.facilities = T.facilities || [];
+    (T.custom || []).forEach(c => { if (!D.custom.some(x => x.id === c.id)) { D.custom.push(c); D.sections.splice(Math.max(0, D.sections.length - 2), 0, { id: c.id, show: true, title: c.title }); } });
+    fresh(T.homework || [], '').forEach((h, i) => { h.date = day(i < 3 ? 0 : 1); if (!has(HW.items, h)) HW.items.push(h); });
+    if (T.result) { RES = RES || { exams: [] }; RES.exams = (RES.exams || []).filter(x => x.id !== T.result.id); RES.exams.unshift({ id: T.result.id, name: T.result.name, cls: T.result.cls, date: T.result.date }); extraFiles = [{ path: 'data/results/index.json', content: JSON.stringify(RES, null, 1) + '\n' }, { path: 'data/results/' + T.result.id + '.json', content: JSON.stringify(T.result) + '\n' }]; }
+    D.test = true; saveDraft(); draw();
+    afterPub = () => { ls.set('msvm.job', 'seed'); openEd(`<h2 style="margin:0">वेबसाइट का टेस्ट डेटा जुड़ गया ✓</h2><p style="margin:0">अब छात्र, फीस, हाज़िरी, स्टाफ़ और हिसाब का टेस्ट डेटा जोड़ने के लिए छात्र प्रबंधन खुल रहा है…</p>`, () => {}); setTimeout(() => location.href = 'manage.html#sum', 1500); };
+    publish();
+  }
+  function wipeAsk() {
+    openEd(`<h2 style="margin:0;color:var(--a)">सारा डेटा हटाएँ?</h2><p style="margin:0">वेबसाइट की सूचनाएँ, शिक्षक, होनहार, कार्यक्रम, गृहकार्य, समय-सारणी, आँकड़े, नए सेक्शन, सारे परीक्षा परिणाम, और छात्र प्रबंधन के <b>सारे छात्र, फीस, हाज़िरी, परीक्षा, स्टाफ़-वेतन, हिसाब</b> हमेशा के लिए हट जाएँगे।</p><p class="ok" style="margin:0">बचेगा: गैलरी फ़ोटो-वीडियो, सभी फ़ोटो, डाउनलोड फ़ाइलें, नाम-लोगो-रंग, एडमिन। पहले बैकअप फ़ाइल डाउनलोड होगी।</p><label>पक्का करने के लिए नीचे <b>हटाएँ</b> लिखें<input name="ok" autocomplete="off" data-no-hi></label><p class="err" id="wErr" style="margin:0"></p><div class="row"><button type="button" class="btn btn-line" data-x="cancel">रहने दें</button><button class="btn btn-red">सब हटाएँ</button></div>`,
+      a => { if (a === 'cancel') return closeEd(); if (a !== 'save') return; if (!/^(हटाएँ|हटाएं|हटाये|hata\w*|delete)$/i.test(fv('ok').trim())) { $('#wErr').textContent = '"हटाएँ" लिखें।'; return; } closeEd(); wipeAll(); });
+  }
+  function wipeAll() {
+    ls.set('msvm.siteBak', JSON.stringify({ site: D, homework: HW, results: RES }));
+    ['notices', 'teachers', 'toppers', 'events', 'timetable', 'stats', 'facilities'].forEach(k => D[k] = []);
+    D.custom.forEach(c => { /* फ़ोटो रखनी है: फ़ाइल नहीं हटाते */ });
+    D.custom = []; D.sections = D.sections.filter(x => !/^c-/.test(x.id));
+    HW.items = []; delete HW.demo; delete D.test; delete D.demo;
+    if (RES && (RES.exams || []).length) { dropResults = RES.exams.map(x => x.id); RES.exams = []; }
+    saveDraft(); draw();
+    afterPub = () => { ls.set('msvm.job', 'wipe'); openEd(`<h2 style="margin:0">वेबसाइट का डेटा हट गया ✓</h2><p style="margin:0">अब छात्र प्रबंधन का डेटा हटाने के लिए वह पेज खुल रहा है…</p>`, () => {}); setTimeout(() => location.href = 'manage.html#sum', 1500); };
+    publish();
+  }
+
   /* ---------------- publish ---------------- */
   let busy = false;
   async function publish() {
-    if (busy || !dirty()) return;
+    if (busy) return;
+    if (!dirty()) { if (afterPub) { const f = afterPub; afterPub = null; f(); } return; }
     busy = true; const btn = $('#pubBtn'); btn.textContent = 'प्रकाशित हो रहा है…'; btn.disabled = true;
     try {
       const old = JSON.parse(base);
@@ -387,14 +430,17 @@
       const files = [{ path: 'data/site.json', content: JSON.stringify(D, null, 1) + '\n' }];
       if (JSON.stringify(HW) !== JSON.stringify(old.HW)) files.push({ path: 'data/homework.json', content: JSON.stringify(HW, null, 1) + '\n' });
       if (JSON.stringify(A) !== JSON.stringify(old.A)) files.push({ path: 'data/admins.json', content: JSON.stringify(A, null, 2) + '\n' });
+      if (dropResults.length) { files.push({ path: 'data/results/index.json', content: JSON.stringify(RES, null, 1) + '\n' }); dropResults.forEach(id => files.push({ path: 'data/results/' + id + '.json', remove: true })); }
+      extraFiles.forEach(f => files.push(f));
       const used = JSON.stringify(D);
       for (const p in pend) if (used.includes(p)) files.push({ path: p, content: pend[p].b64, encoding: 'base64', blob: pend[p].blob });
       removeSet.forEach(p => { if (!used.includes(p)) files.push({ path: p, remove: true }); });
       await commit(files, 'एडमिन पैनल से अपडेट — ' + me.name);
-      for (const p in pend) delete pend[p]; removeSet.clear();
+      for (const p in pend) delete pend[p]; removeSet.clear(); dropResults = []; extraFiles = [];
       base = snapshot(); ls.del(K.draft);
       draw(); toast(DEMO() ? 'डेमो: बदलाव इसी ब्राउज़र में सेव हुए। ऊपर "वेबसाइट देखें" से देखें।' : 'प्रकाशित हो गया! 1–3 मिनट में वेबसाइट पर दिखेगा।', 5000);
-    } catch (err) { toast(err.message, 6000); }
+      if (afterPub) { const f = afterPub; afterPub = null; f(); }
+    } catch (err) { afterPub = null; extraFiles = []; toast(err.message, 6000); }
     finally { busy = false; btn.textContent = DEMO() ? 'सेव करें (डेमो)' : 'वेबसाइट पर प्रकाशित करें'; drawBar(); }
   }
 })();

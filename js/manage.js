@@ -65,13 +65,16 @@
     if (!u) return stop(`<h2 style="margin:0">पहले लॉग-इन करें</h2><p style="margin:0">छात्र प्रबंधन के लिए एडमिन पैनल में लॉग-इन करें।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`);
     try { const a = await readSiteJSON('data/admins.json'); me = (a.users || []).find(x => x.u === u); } catch (e) {}
     if (!me) me = { u, name: u };
+    const liveDemo = await M.isLiveDemo();
+    if (DEMO() && !liveDemo) return stop(`<h2 style="margin:0">GitHub टोकन नहीं जुड़ा</h2><p style="margin:0">इस फ़ोन/कंप्यूटर में अभी टोकन नहीं जुड़ा है। बाईं ओर के मेनू वाले एडमिन पैनल में <b>GitHub</b> खोलकर टोकन डालें, फिर यह पेज खोलें।</p><a class="btn btn-red" href="admin.html#github">GitHub में टोकन डालें</a>`);
     try { const s = await readSiteJSON('data/site.json'); SCHOOL = Object.assign(SCHOOL, s.school || {}); const T = s.theme || {}, r = document.documentElement.style; if (T.primary) r.setProperty('--p', T.primary); if (T.accent) r.setProperty('--a', T.accent); if (T.accent2) r.setProperty('--a2', T.accent2); } catch (e) {}
     try {
       let info = null; try { info = await gh('', {}, true); } catch (e) { if (!e.offline) throw e; }
       if (info && info.private === false) return stop(`<h2 style="margin:0">रिपॉज़िटरी प्राइवेट नहीं है</h2><p style="margin:0">"${esc(M.dataRepo().repo)}" Public है, इसलिए बच्चों की जानकारी सबको दिख सकती है। GitHub में उसकी <b>Settings → Change visibility → Private</b> करें, फिर यह पेज दोबारा खोलें।</p>`);
       [DB, STAFF, ACC, EX] = await Promise.all([pLoad('students.json', { v: 1, start: 4, classes: DEF_CLASSES.slice(), rc: 0, students: {} }), pLoad('staff.json', { staff: {} }), pLoad('accounts.json', { items: [] }), pLoad('exams.json', { exams: {} })]);
       DB.students = DB.students || {}; STAFF.staff = STAFF.staff || {}; ACC.items = ACC.items || []; EX.exams = EX.exams || {};
-      if (DEMO() && !Object.keys(DB.students).length && !ls.get('msvm.demoWiped')) await seedDemo();
+      if (DEMO() && liveDemo && !Object.keys(DB.students).length && !ls.get('msvm.demoWiped')) await seedDemo();
+      const job = ls.get('msvm.job'); if (job) { ls.del('msvm.job'); await runJob(job); }
       await att(td().slice(0, 7));
       draw(); PS.onStatus('ok'); pRetry();
     } catch (e) {
@@ -94,6 +97,33 @@
     }
     M.markShell('manage', tab);
     $('#view').innerHTML = ({ sum: vSum, stu: vStu, fee: vFee, att: vAtt, exam: vExam, staff: vStaff, acc: vAcc, rep: vRep, set: vSet })[tab]();
+  }
+
+  /* ======= GitHub टैब के "सारा टेस्ट डेटा जोड़ें / सारा डेटा हटाएँ" का दूसरा हिस्सा ======= */
+  async function runJob(job) {
+    if (job === 'seed') {
+      if (Object.values(DB.students).some(s => s.demo)) { setTimeout(() => toast('टेस्ट डेटा पहले से जुड़ा है।', 5000), 300); return; }
+      ls.del('msvm.demoWiped'); await seedDemo();
+      setTimeout(() => toast('सारा टेस्ट डेटा जुड़ गया ✓ — छात्र, फीस, हाज़िरी, स्टाफ़, हिसाब सब देखें।', 6000), 300); return;
+    }
+    if (job !== 'wipe') return;
+    // 1) बैकअप
+    const attFiles = await listAttendance(); const attData = {};
+    for (const f of attFiles) { try { attData[f] = (await att(f.slice(11, 18))).days; } catch (e) {} }
+    let site = null; try { site = JSON.parse(ls.get('msvm.siteBak') || 'null'); } catch (e) {}
+    download('msvm-backup-' + td() + '.json', JSON.stringify({ website: site, students: DB, staff: STAFF, accounts: ACC, exams: EX, attendance: attData }, null, 1), 'application/json');
+    ls.del('msvm.siteBak');
+    // 2) हटाना (छात्रों की फ़ोटो नहीं हटतीं)
+    DB.students = {}; DB.rc = 0; STAFF.staff = {}; ACC.items = []; EX.exams = {};
+    ['students.json', 'staff.json', 'accounts.json', 'exams.json'].forEach(save);
+    for (const f of attFiles) { await pDelRaw(f); delete PS.files[f]; ls.del('msvm.p.' + f); }
+    Object.keys(ATT).forEach(k => delete ATT[k]); await att(td().slice(0, 7));
+    ls.set('msvm.demoWiped', '1');
+    setTimeout(() => toast('सारा डेटा हट गया ✓ (फ़ोटो-वीडियो बचे हैं)। बैकअप फ़ाइल डाउनलोड हो गई है।', 7000), 300);
+  }
+  async function listAttendance() {
+    if (DEMO()) return Object.keys(localStorage).filter(k => k.startsWith('msvm.demo.data:attendance/')).map(k => k.slice(15));
+    try { const r = await gh('/contents/attendance', { allow404: true }, true); return (r || []).filter(x => x.type === 'file' && /\.json$/.test(x.name)).map(x => 'attendance/' + x.name); } catch (e) { return Object.keys(ATT).map(m => 'attendance/' + m + '.json'); }
   }
 
   /* ================= DEMO DATA ================= */

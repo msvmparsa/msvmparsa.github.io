@@ -176,8 +176,11 @@
     if (D.updated) $('#upd').textContent = 'अपडेट: ' + fd(D.updated);
   }
 
+  fetch('data/site.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(live => {
+    if (live && !live.demo) { noToken = false; try { Object.keys(localStorage).filter(k => k.startsWith('msvm.demo.')).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase('msvm-demo'); } catch (e) {} }
+  }).catch(() => {}).then(() =>
   Promise.all([getJSON('data/site.json'), getJSON('data/homework.json').catch(() => null), getJSON('data/results/index.json').catch(() => null)])
     .then(([D, HW, RES]) => render(D, HW, RES))
-    .catch(() => { $('#nl').innerHTML = '<li class="empty">जानकारी लोड नहीं हो पाई। इंटरनेट जाँचकर पेज दोबारा खोलें।</li>'; });
+    .catch(() => { $('#nl').innerHTML = '<li class="empty">जानकारी लोड नहीं हो पाई। इंटरनेट जाँचकर पेज दोबारा खोलें।</li>'; }));
   if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

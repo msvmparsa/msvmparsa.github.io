@@ -77,7 +77,7 @@ window.M = (function () {
     const parent = await gh('/git/commits/' + ref.object.sha, {}, priv);
     const tree = [];
     for (const f of files) {
-      if (f.remove) { tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null }); continue; }
+      if (f.remove) { const ex = await gh('/contents/' + f.path.split('/').map(encodeURIComponent).join('/') + '?ref=' + br, { allow404: true }, priv); if (ex) tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null }); continue; }
       const blob = await gh('/git/blobs', { method: 'POST', body: { content: f.content, encoding: f.encoding || 'utf-8' } }, priv);
       tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
     }
@@ -89,8 +89,20 @@ window.M = (function () {
   const DEMO = () => !token();
   const demoKey = (priv, p) => 'msvm.demo.' + (priv ? 'data' : 'site') + ':' + p;
   function demoSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { toast('डेमो में जगह भर गई — कुछ फ़ोटो हटाएँ।', 5000); throw new Error('डेमो में जगह भर गई।'); } }
+  let liveDemo = null;
+  /** is the real (published) website still showing demo data? If not, old demo copies in this browser are thrown away */
+  async function isLiveDemo() {
+    if (liveDemo !== null) return liveDemo;
+    try { const r = await fetch('data/site.json?v=' + Date.now(), { cache: 'no-store' }); liveDemo = !!(r.ok && (await r.json()).demo); } catch (e) { liveDemo = false; }
+    if (!liveDemo) clearDemoStore();
+    return liveDemo;
+  }
+  function clearDemoStore() {
+    try { Object.keys(localStorage).filter(k => k.startsWith('msvm.demo.') || k === 'msvm.demoWiped').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { indexedDB.deleteDatabase('msvm-demo'); } catch (e) {}
+  }
   async function readSiteJSON(path) {
-    if (DEMO()) { const o = ls.get(demoKey(false, path)); if (o) return JSON.parse(b64dec(o)); }
+    if (DEMO() && await isLiveDemo()) { const o = ls.get(demoKey(false, path)); if (o) return JSON.parse(b64dec(o)); }
     if (token()) { try { const t = await gh('/contents/' + path + '?ref=' + (siteRepo().branch || 'main'), { raw: true, allow404: true }); if (t) return JSON.parse(t); if (t === null) return null; } catch (e) { if (e.status === 401) throw e; } }
     const r = await fetch(path + '?v=' + Date.now(), { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error(path); return r.json();
   }
@@ -571,5 +583,5 @@ window.M = (function () {
   const csv = rows => '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const wa = (mob, text) => { const d = String(mob || '').replace(/\D/g, ''); return 'https://wa.me/' + (d.length === 10 ? '91' + d : d.length >= 11 ? d : '') + '?text=' + encodeURIComponent(text); };
 
-  return { toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
+  return { isLiveDemo, clearDemoStore, toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
 })();
