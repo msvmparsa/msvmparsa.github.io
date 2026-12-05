@@ -61,9 +61,9 @@
   /* ---------------- start ---------------- */
   const stop = html => { $('#app').innerHTML = `<section class="login">${html}</section>`; };
   (async () => {
-    const u = ls.get(K.session, true);
+    const u = M.sessGet();
     if (!u) return stop(`<h2 style="margin:0">पहले लॉग-इन करें</h2><p style="margin:0">छात्र प्रबंधन के लिए एडमिन पैनल में लॉग-इन करें।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`);
-    try { const a = await readSiteJSON('data/admins.json'); me = (a.users || []).find(x => x.u === u); } catch (e) {}
+    try { const r = await M.loadAdminList(); me = r.list && (r.list.users || []).find(x => x.u === u); if (!me && r.list && r.fresh) { M.sessDel(); return stop(`<h2 style="margin:0">लॉग-इन फिर से करें</h2><p style="margin:0">यह यूज़र अब एडमिन सूची में नहीं है।</p><a class="btn btn-red" href="admin.html">लॉग-इन पेज पर जाएँ</a>`); } } catch (e) {}
     if (!me) me = { u, name: u };
     const liveDemo = await M.isLiveDemo();
     if (DEMO() && !liveDemo) return stop(`<h2 style="margin:0">GitHub टोकन नहीं जुड़ा</h2><p style="margin:0">इस फ़ोन/कंप्यूटर में अभी टोकन नहीं जुड़ा है। बाईं ओर के मेनू वाले एडमिन पैनल में <b>GitHub</b> खोलकर टोकन डालें, फिर यह पेज खोलें।</p><a class="btn btn-red" href="admin.html#github">GitHub में टोकन डालें</a>`);
@@ -92,7 +92,7 @@
       $('#app').innerHTML = M.shell('manage', me, SCHOOL);
       $('#bar').innerHTML = `<div class="pub"><div class="wrap"><p>सत्र <b>${esc(sessionLabel())}</b> · <span class="save" id="saveSt"></span></p><button class="btn btn-yel" data-do="admit">+ नया प्रवेश</button><button class="btn btn-sm btn-ghost" data-do="pay">फीस जमा</button></div></div>`;
       PS.onStatus('ok');
-      const go = M.bindShell(t => { if (!TABS.includes(t)) t = 'sum'; if (t !== tab) ui.exam = null; tab = t; draw(); scrollTo(0, 0); }, () => { ls.del(K.session, true); location.href = 'admin.html'; });
+      const go = M.bindShell(t => { if (!TABS.includes(t)) t = 'sum'; if (t !== tab) ui.exam = null; tab = t; draw(); scrollTo(0, 0); }, () => { M.sessDel(); location.href = 'admin.html'; });
       const t = location.hash.slice(1); tab = TABS.includes(t) ? t : 'sum';
     }
     M.markShell('manage', tab);

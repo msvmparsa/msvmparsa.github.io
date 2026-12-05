@@ -15,6 +15,26 @@ window.M = (function () {
   const rs = n => { const v = Math.round(+n || 0); return (v < 0 ? '−' : '') + '₹' + Math.abs(v).toLocaleString('en-IN'); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const clone = o => JSON.parse(JSON.stringify(o));
+  /* लॉग-इन: इसी फ़ोन में 30 दिन तक याद रहता है (ऐप बंद करने पर भी), "लॉग-आउट" दबाने पर हटता है */
+  const SESS_DAYS = 30;
+  function sessGet() {
+    try {
+      let raw = localStorage.getItem('msvm.session');
+      if (!raw) { const old = sessionStorage.getItem('msvm.admin'); if (old) { sessSet(old); raw = localStorage.getItem('msvm.session'); } }
+      if (!raw) return null; const o = JSON.parse(raw);
+      if (!o.u || !(o.exp > Date.now())) { localStorage.removeItem('msvm.session'); return null; }
+      if (o.exp - Date.now() < (SESS_DAYS - 1) * 864e5) sessSet(o.u);
+      return o.u;
+    } catch (e) { return null; }
+  }
+  function sessSet(u) { try { localStorage.setItem('msvm.session', JSON.stringify({ u, exp: Date.now() + SESS_DAYS * 864e5 })); } catch (e) {} }
+  function sessDel() { try { localStorage.removeItem('msvm.session'); sessionStorage.removeItem('msvm.admin'); } catch (e) {} }
+  /* एडमिन सूची: इंटरनेट/GitHub में दिक्कत हो तो पिछली सूची से काम चलता है — लॉग-आउट नहीं होता */
+  async function loadAdminList() {
+    try { const a = await readSiteJSON('data/admins.json'); if (a && Array.isArray(a.users)) { try { localStorage.setItem('msvm.adminsCache', JSON.stringify(a)); } catch (e) {} return { list: a, fresh: true }; } } catch (e) {}
+    try { const c = JSON.parse(localStorage.getItem('msvm.adminsCache') || 'null'); if (c) return { list: c, fresh: false }; } catch (e) {}
+    return { list: null, fresh: false };
+  }
   const K = { session: 'msvm.admin', token: 'msvm.ghToken', repo: 'msvm.ghRepo', dataRepo: 'msvm.dataRepo', draft: 'msvm.draft' };
   const ls = {
     get: (k, s) => { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
@@ -633,5 +653,5 @@ window.M = (function () {
   const csv = rows => '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const wa = (mob, text) => { const d = String(mob || '').replace(/\D/g, ''); return 'https://wa.me/' + (d.length === 10 ? '91' + d : d.length >= 11 ? d : '') + '?text=' + encodeURIComponent(text); };
 
-  return { V, isLiveDemo, clearDemoStore, toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
+  return { sessGet, sessSet, sessDel, loadAdminList, V, isLiveDemo, clearDemoStore, toHindiNow, romanWordToHindi, hindiOptions, CROP, photoEditor, croppedFrom, VIDEO, videoDialog, DEMO, romanize, skel, nameMatch, shell, bindShell, markShell, $, esc, p2, ymd, td, MON, DAYS, fd, rs, uid, clone, K, ls, toast, sha256, hashFor, b64enc, b64dec, siteRepo, dataRepo, token, gh, commit, readSiteJSON, PS, pLoad, pChanged, pSave, pRetry, pReadRaw, pPutRaw, pDelRaw, readImage, readRaw, openEd, closeEd, fv, confirmBox, printHTML, download, csv, wa };
 })();

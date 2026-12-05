@@ -26,7 +26,7 @@
   function dropFile(path) { if (!path) return; if (pend[path]) { delete pend[path]; return; } if (/^(images\/(gallery|teachers|notices|principal|toppers|downloads|custom|site)|files|videos)\//.test(path)) removeSet.add(path); }
 
   /* ---------------- login ---------------- */
-  async function loadAdmins() { try { return (await readSiteJSON('data/admins.json')) || { users: [] }; } catch (e) { return { users: [] }; } }
+  async function loadAdmins() { const r = await M.loadAdminList(); return r.list || { users: [] }; }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); $('#lerr').textContent = '';
     const u = $('#lu').value.trim().toLowerCase(), p = $('#lp').value;
@@ -34,13 +34,18 @@
       const adm = await loadAdmins(); const h = await hashFor(u, p);
       const user = (adm.users || []).find(x => x.u === u && x.h === h);
       if (!user) { $('#lerr').textContent = 'यूज़र नाम या पासवर्ड ग़लत है।'; return; }
-      ls.set(K.session, u, true); location.href = 'manage.html#sum';
+      M.sessSet(u); location.href = 'manage.html#sum';
     } catch (err) { $('#lerr').textContent = 'लॉग-इन नहीं हो पाया। यह पेज https वाले लिंक से खोलें और इंटरनेट जाँचें।'; }
   });
   (async () => {
-    const u = ls.get(K.session, true);
+    const u = M.sessGet();
     if (!u) { try { const d = await readSiteJSON('data/site.json'); if (d && d.demo && DEMO()) $('#demoHint').innerHTML = 'डेमो देखने के लिए: यूज़र नाम <b>principal</b>, पासवर्ड <b>Saraswati@2026</b>'; } catch (e) {} return; }
-    const adm = await loadAdmins(); const user = (adm.users || []).find(x => x.u === u); if (user) start(adm, user); else ls.del(K.session, true);
+    $('#app').classList.add('booting');
+    const r = await M.loadAdminList(); const adm = r.list;
+    const user = adm && (adm.users || []).find(x => x.u === u);
+    if (user) return start(adm, user);
+    if (adm && r.fresh) { M.sessDel(); $('#app').classList.remove('booting'); return; } // यह एडमिन हटा दिया गया
+    $('#app').classList.remove('booting'); $('#app').innerHTML = `<section class="login"><h2 style="margin:0">इंटरनेट नहीं मिला</h2><p style="margin:0">आप लॉग-इन हैं, बस जानकारी लोड नहीं हो पाई। इंटरनेट चालू करके दोबारा कोशिश करें।</p><button class="btn btn-red" onclick="location.reload()">फिर से कोशिश करें</button></section>`;
   })();
 
   function normalize() {
@@ -82,7 +87,7 @@
     $('#app').className = ''; $('#app').innerHTML = M.shell('admin', me, D.school);
     $('#bar').innerHTML = `<div class="pub"><div class="wrap"><p id="barTx"></p><button class="btn btn-yel" id="pubBtn">${DEMO() ? 'सेव करें (डेमो)' : 'वेबसाइट पर प्रकाशित करें'}</button></div></div>`;
     $('#pubBtn').onclick = publish;
-    const go = M.bindShell(t => { if (!TABS.includes(t)) t = 'notices'; tab = t; draw(); scrollTo(0, 0); }, () => { const out = () => { ls.del(K.session, true); location.href = 'admin.html'; }; if (dirty()) confirmBox('कुछ बदलाव प्रकाशित नहीं हुए। नई फ़ोटो हट जाएँगी, बाकी बदलाव इसी फ़ोन में रहेंगे।', out, 'फिर भी लॉग-आउट'); else out(); });
+    const go = M.bindShell(t => { if (!TABS.includes(t)) t = 'notices'; tab = t; draw(); scrollTo(0, 0); }, () => { const out = () => { M.sessDel(); location.href = 'admin.html'; }; if (dirty()) confirmBox('कुछ बदलाव प्रकाशित नहीं हुए। नई फ़ोटो हट जाएँगी, बाकी बदलाव इसी फ़ोन में रहेंगे।', out, 'फिर भी लॉग-आउट'); else out(); });
     go();
   }
   function drawBar() {
