@@ -168,7 +168,16 @@
   }
  ],
  "notices": [],
- "teachers": [],
+ "teachers": [
+  {
+   "date": "2026-12-06",
+   "id": "mxbq6f6un91d",
+   "name": "प्रवीण",
+   "subject": "गणित",
+   "qual": "b.ed",
+   "photo": "images/teachers/mxbq6f6v8nqr.jpg"
+  }
+ ],
  "toppers": [],
  "events": [],
  "downloads": [],
